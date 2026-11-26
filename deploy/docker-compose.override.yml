@@ -1,4 +1,3 @@
-
 services:
   vehicle-service:
     build:
@@ -18,3 +17,79 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+
+  driver-service:
+    build:
+      context: ../
+      dockerfile: src/Services/DriverService/Fleet.DriverService.Api/Dockerfile
+    container_name: fleet-driver-service
+    ports:
+      - "5102:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=fleet_driver;Username=fleet;Password=fleet_dev_pwd
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Username=fleet
+      - RabbitMQ__Password=fleet_dev_pwd
+      - InternalApi__ApiKey=fleet-internal-dev-key
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  gps-tracking-service:
+    build:
+      context: ../
+      dockerfile: src/Services/GpsTrackingService/Fleet.GpsTrackingService.Api/Dockerfile
+    container_name: fleet-gps-tracking-service
+    ports:
+      - "5103:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=fleet_gps;Username=fleet;Password=fleet_dev_pwd
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Username=fleet
+      - RabbitMQ__Password=fleet_dev_pwd
+      - Mqtt__Host=mosquitto
+      - Mqtt__Port=1883
+      - InternalApi__ApiKey=fleet-internal-dev-key
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+
+  trip-service:
+    build:
+      context: ../
+      dockerfile: src/Services/TripService/Fleet.TripService.Api/Dockerfile
+    container_name: fleet-trip-service
+    ports:
+      - "5104:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=fleet_trip;Username=fleet;Password=fleet_dev_pwd
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Username=fleet
+      - RabbitMQ__Password=fleet_dev_pwd
+      - ServiceUrls__DriverService=http://driver-service:8080
+      - ServiceUrls__GpsService=http://gps-tracking-service:8080
+      - ServiceUrls__VehicleService=http://vehicle-service:8080
+      - InternalApi__ApiKey=fleet-internal-dev-key
+      - TripLifecycle__MovementSpeedThresholdKph=5.0
+      - TripLifecycle__ArrivalRadiusMeters=250
+      - TripLifecycle__AutoTripIdleCompleteMinutes=15
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      driver-service:
+        condition: service_started
+      vehicle-service:
+        condition: service_started
+      gps-tracking-service:
+        condition: service_started
