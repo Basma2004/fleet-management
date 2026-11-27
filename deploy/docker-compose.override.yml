@@ -93,3 +93,46 @@ services:
         condition: service_started
       gps-tracking-service:
         condition: service_started
+
+  fuel-ml-sidecar:
+    build:
+      context: ../src/Services/FuelMlSidecar
+      dockerfile: Dockerfile
+    container_name: fleet-fuel-ml-sidecar
+    ports:
+      - "8001:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  fuel-service:
+    build:
+      context: ../
+      dockerfile: src/Services/FuelService/Fleet.FuelService.Api/Dockerfile
+    container_name: fleet-fuel-service
+    ports:
+      - "5105:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=fleet_fuel;Username=fleet;Password=fleet_dev_pwd
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Username=fleet
+      - RabbitMQ__Password=fleet_dev_pwd
+      - Mqtt__Host=mosquitto
+      - Mqtt__Port=1883
+      - Ml__SidecarUrl=http://fuel-ml-sidecar:8001
+      - Ml__Enabled=true
+      - Ml__WriteAlerts=false
+      - InternalApi__ApiKey=fleet-internal-dev-key
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+      fuel-ml-sidecar:
+        condition: service_started
+  

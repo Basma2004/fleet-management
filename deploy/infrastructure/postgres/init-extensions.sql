@@ -3,6 +3,7 @@ CREATE DATABASE fleet_vehicle;
 CREATE DATABASE fleet_driver;
 CREATE DATABASE fleet_gps;
 CREATE DATABASE fleet_trip;
+CREATE DATABASE fleet_fuel;
 CREATE DATABASE fleet_audit;
 CREATE DATABASE fleet_predictive_maintenance;
 
@@ -23,6 +24,9 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 \c fleet_trip
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+\c fleet_fuel
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 \c fleet_audit
