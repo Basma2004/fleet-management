@@ -7,8 +7,8 @@ using Fleet.VehicleService.Domain.Enums;
 using Xunit;
 
 namespace VehicleService.IntegrationTests;
-
-public class VehicleCrudTests : IClassFixture<VehicleApiFactory>
+[Collection("VehicleApiCollection")]
+public class VehicleCrudTests 
 {
     private readonly HttpClient _client;
     private readonly Guid _tenantId = Guid.NewGuid();

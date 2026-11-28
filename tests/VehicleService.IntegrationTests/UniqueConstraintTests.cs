@@ -5,8 +5,8 @@ using Fleet.VehicleService.Application.DTOs;
 using Xunit;
 
 namespace VehicleService.IntegrationTests;
-
-public class UniqueConstraintTests : IClassFixture<VehicleApiFactory>
+[Collection("VehicleApiCollection")]
+public class UniqueConstraintTests 
 {
     private readonly HttpClient _client;
     private readonly Guid _tenantId = Guid.NewGuid();

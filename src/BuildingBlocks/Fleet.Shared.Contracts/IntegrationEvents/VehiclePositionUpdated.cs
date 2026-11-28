@@ -1,14 +1,17 @@
 namespace Fleet.Shared.Contracts.IntegrationEvents;
 
 /// <summary>
-/// Published when a vehicle reports a new GPS position.
-/// Consumed by Trip Service (mileage), Geofence evaluation, and Real-time UI.
+/// Published whenever a vehicle reports a new GPS ping.
+/// Consumed by Trip Service (Hybrid Trip Lifecycle) and real-time tracking consumers.
 /// </summary>
 public record VehiclePositionUpdated(
     Guid VehicleId,
+    Guid TenantId,
     double Latitude,
     double Longitude,
-    double SpeedKmh,
-    double Heading,
+    double? SpeedKph,
+    double? Heading,
+    bool? Ignition,
+    float? OdometerKm,
     DateTimeOffset Timestamp
 );

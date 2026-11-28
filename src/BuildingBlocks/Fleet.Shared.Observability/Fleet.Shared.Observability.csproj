@@ -8,7 +8,10 @@
 		<FrameworkReference Include="Microsoft.AspNetCore.App" />
 	
 
+ main
 	
+=======
+ main
 		<!-- Logging (Serilog) -->
 		<PackageReference Include="Serilog.AspNetCore" Version="8.0.3" />
 		<PackageReference Include="Serilog.Sinks.Console" Version="6.0.0" />

@@ -1,7 +1,7 @@
 
 services:
   postgres:
-    image: timescale/timescaledb-ha:pg16
+    image: timescale/timescaledb-ha:pg16-all
     container_name: fleet-postgres
     restart: unless-stopped
     ports:

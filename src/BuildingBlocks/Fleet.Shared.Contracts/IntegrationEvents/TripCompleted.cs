@@ -1,14 +1,16 @@
 namespace Fleet.Shared.Contracts.IntegrationEvents;
 
 /// <summary>
-/// Published when a vehicle finishes a trip.
-/// Triggers maintenance mileage checks, driver timesheet updates, and audit logging.
+/// Published when a Scheduled or AutoRecorded trip completes.
+/// Consumed by Driver Service (returns driver to Available), Maintenance, and Audit Service.
 /// </summary>
 public record TripCompleted(
     Guid TripId,
-    Guid DriverId,
+    Guid TenantId,
+    Guid? DriverId,
     Guid VehicleId,
-    double DistanceKm,
-    double DurationMinutes,
+    string TripType,
+    decimal? DistanceKm,
+    int DurationMinutes,
     DateTimeOffset CompletedAt
 );

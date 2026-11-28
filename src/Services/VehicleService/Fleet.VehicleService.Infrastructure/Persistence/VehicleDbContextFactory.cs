@@ -25,7 +25,7 @@ public class VehicleDbContextFactory : IDesignTimeDbContextFactory<VehicleDbCont
 
         // 2. Read connection string from appsettings with fallback
         var connectionString = configuration.GetConnectionString("DefaultConnection")
-            ?? "Host=localhost;Port=5433;Database=fleet_vehicle;Username=fleet;Password=fleet_dev_pwd";
+            ?? "Host=localhost;Port=5432;Database=fleet_vehicle;Username=postgres;Password=Basma.2004";
 
         var optionsBuilder = new DbContextOptionsBuilder<VehicleDbContext>();
         optionsBuilder.UseNpgsql(connectionString, npgsqlOptions =>
