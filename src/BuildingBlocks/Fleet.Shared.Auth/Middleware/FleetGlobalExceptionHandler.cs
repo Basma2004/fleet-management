@@ -1,15 +1,21 @@
 using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
-namespace Fleet.VehicleService.Api.Middleware;
+namespace Fleet.Shared.Auth.Middleware;
 
-public class GlobalExceptionHandler : IExceptionHandler
+/// <summary>
+/// Hardened RFC 7807 global exception handler that prevents leaking stack traces,
+/// internal exception messages, or database errors to clients.
+/// </summary>
+public sealed class FleetGlobalExceptionHandler : IExceptionHandler
 {
-    private readonly ILogger<GlobalExceptionHandler> _logger;
+    private readonly ILogger<FleetGlobalExceptionHandler> _logger;
 
-    public GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger)
+    public FleetGlobalExceptionHandler(ILogger<FleetGlobalExceptionHandler> logger)
     {
         _logger = logger;
     }
@@ -19,7 +25,9 @@ public class GlobalExceptionHandler : IExceptionHandler
         Exception exception,
         CancellationToken cancellationToken)
     {
-        // Client disconnected: not a server error, nothing to write
+        ArgumentNullException.ThrowIfNull(httpContext);
+        ArgumentNullException.ThrowIfNull(exception);
+
         if (exception is OperationCanceledException && httpContext.RequestAborted.IsCancellationRequested)
         {
             _logger.LogInformation("Request cancelled by client: {Method} {Path}",
@@ -34,7 +42,6 @@ public class GlobalExceptionHandler : IExceptionHandler
 
         switch (exception)
         {
-            // Malformed request / body too large (Kestrel limit) / timeouts -> client error, not 500
             case BadHttpRequestException bad:
                 status = bad.StatusCode;
                 title = status == StatusCodes.Status413PayloadTooLarge ? "Payload Too Large" : "Bad Request";
@@ -45,7 +52,6 @@ public class GlobalExceptionHandler : IExceptionHandler
                     status, httpContext.Request.Method, httpContext.Request.Path.Value);
                 break;
 
-            // Defense-in-depth: controller couldn't resolve tenant/user from the token
             case UnauthorizedAccessException:
                 status = StatusCodes.Status403Forbidden;
                 title = "Forbidden";
@@ -57,7 +63,6 @@ public class GlobalExceptionHandler : IExceptionHandler
             default:
                 status = StatusCodes.Status500InternalServerError;
                 title = "An unexpected error occurred";
-                // Generic on purpose: never leak exception messages / stack traces / SQL to the client
                 detail = "An internal server error occurred. Please contact support with your trace ID.";
                 _logger.LogError(exception, "Unhandled exception on {Method} {Path}",
                     httpContext.Request.Method, httpContext.Request.Path.Value);
@@ -75,7 +80,11 @@ public class GlobalExceptionHandler : IExceptionHandler
 
         httpContext.Response.StatusCode = status;
         await httpContext.Response.WriteAsJsonAsync(
-            problemDetails, (JsonSerializerOptions?)null, "application/problem+json", cancellationToken);
+            problemDetails,
+            (JsonSerializerOptions?)null,
+            "application/problem+json",
+            cancellationToken);
+
         return true;
     }
 }

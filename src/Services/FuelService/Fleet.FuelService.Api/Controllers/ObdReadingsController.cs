@@ -1,19 +1,38 @@
 using Fleet.FuelService.Application.Interfaces;
 using Fleet.FuelService.Application.Services;
+using Fleet.Shared.Auth;
+using Fleet.Shared.Auth.Extensions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Fleet.FuelService.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/obd")]
+[Authorize(Policy = Policies.RequireDispatcher)]
 public class ObdReadingsController : ControllerBase
 {
     private readonly ObdIngestionService _ingestion;
+    private readonly ICurrentUser _currentUser;
+    private readonly IHostEnvironment _environment;
+    private readonly ILogger<ObdReadingsController> _logger;
 
-    public ObdReadingsController(ObdIngestionService ingestion) => _ingestion = ingestion;
+    public ObdReadingsController(
+        ObdIngestionService ingestion,
+        ICurrentUser currentUser,
+        IHostEnvironment environment,
+        ILogger<ObdReadingsController> logger)
+    {
+        _ingestion = ingestion;
+        _currentUser = currentUser;
+        _environment = environment;
+        _logger = logger;
+    }
 
     /// <summary>Batch ingest OBD readings. Returns 207 Multi-Status.</summary>
     [HttpPost("readings")]
+    [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(typeof(BatchIngestionResponse), StatusCodes.Status207MultiStatus)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> BatchIngest(
@@ -23,10 +42,7 @@ public class ObdReadingsController : ControllerBase
         if (requests.Count == 0 || requests.Count > 500)
             return BadRequest(new { error = "Batch size must be between 1 and 500." });
 
-        // Resolve tenant from header or JWT
-        if (!Guid.TryParse(Request.Headers["X-Tenant-ID"].FirstOrDefault(), out var tenantId))
-            tenantId = Guid.Empty;
-
+        var tenantId = HttpContext.ResolveRequiredTenantId(_currentUser, _environment);
         var config = FuelServiceConfigDefaults.Default;
         var results = new List<IngestionItemResult>();
 
@@ -43,9 +59,15 @@ public class ObdReadingsController : ControllerBase
                 var result = await _ingestion.IngestAsync(cmd, config, ct);
                 results.Add(new IngestionItemResult(req.ReadingId, result.IsDuplicate ? 200 : 201, null, result.AlertIds));
             }
+            catch (ArgumentException ex)
+            {
+                _logger.LogWarning(ex, "Validation failed for OBD reading {ReadingId}", req.ReadingId);
+                results.Add(new IngestionItemResult(req.ReadingId, 422, "Invalid OBD reading payload.", []));
+            }
             catch (Exception ex)
             {
-                results.Add(new IngestionItemResult(req.ReadingId, 422, ex.Message, []));
+                _logger.LogError(ex, "Failed to ingest OBD reading {ReadingId}", req.ReadingId);
+                results.Add(new IngestionItemResult(req.ReadingId, 422, "Failed to process OBD reading.", []));
             }
         }
 

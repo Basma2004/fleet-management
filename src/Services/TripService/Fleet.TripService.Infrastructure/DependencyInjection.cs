@@ -56,7 +56,7 @@ public static class DependencyInjection
                 opts.AutoTripIdleIgnitionOnCompleteMinutes = autoOn;
         });
 
-        var internalApiKey = configuration["InternalApi:ApiKey"] ?? "fleet-internal-dev-key";
+        var internalApiKey = configuration["InternalApi:ApiKey"];
         var driverUrl = configuration["ServiceUrls:DriverService"] ?? "http://localhost:5102";
         var gpsUrl = configuration["ServiceUrls:GpsService"] ?? "http://localhost:5103";
         var vehicleUrl = configuration["ServiceUrls:VehicleService"] ?? "http://localhost:5101";
@@ -64,7 +64,8 @@ public static class DependencyInjection
         services.AddHttpClient<IDriverServiceClient, DriverServiceHttpClient>(client =>
         {
             client.BaseAddress = new Uri(driverUrl);
-            client.DefaultRequestHeaders.Add("X-Internal-Api-Key", internalApiKey);
+            if (!string.IsNullOrWhiteSpace(internalApiKey))
+                client.DefaultRequestHeaders.Add("X-Internal-Api-Key", internalApiKey);
         })
         .AddPolicyHandler(GetRetryPolicy())
         .AddPolicyHandler(GetCircuitBreakerPolicy());
@@ -72,7 +73,8 @@ public static class DependencyInjection
         services.AddHttpClient<IGpsServiceClient, GpsServiceHttpClient>(client =>
         {
             client.BaseAddress = new Uri(gpsUrl);
-            client.DefaultRequestHeaders.Add("X-Internal-Api-Key", internalApiKey);
+            if (!string.IsNullOrWhiteSpace(internalApiKey))
+                client.DefaultRequestHeaders.Add("X-Internal-Api-Key", internalApiKey);
         })
         .AddPolicyHandler(GetRetryPolicy())
         .AddPolicyHandler(GetCircuitBreakerPolicy());
@@ -80,6 +82,8 @@ public static class DependencyInjection
         services.AddHttpClient<IVehicleServiceClient, VehicleServiceHttpClient>(client =>
         {
             client.BaseAddress = new Uri(vehicleUrl);
+            if (!string.IsNullOrWhiteSpace(internalApiKey))
+                client.DefaultRequestHeaders.Add("X-Internal-Api-Key", internalApiKey);
         })
         .AddPolicyHandler(GetRetryPolicy())
         .AddPolicyHandler(GetCircuitBreakerPolicy());
