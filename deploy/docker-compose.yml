@@ -1,20 +1,21 @@
-
 services:
   postgres:
     image: timescale/timescaledb-ha:pg16-all
     container_name: fleet-postgres
     restart: unless-stopped
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     environment:
-      POSTGRES_USER: fleet
-      POSTGRES_PASSWORD: fleet_dev_pwd
-      POSTGRES_DB: fleet_shared
+      POSTGRES_USER: ${POSTGRES_USER:-fleet}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-fleet_shared}
     volumes:
       - fleet-pgdata:/var/lib/postgresql/data
       - ./infrastructure/postgres/init-extensions.sql:/docker-entrypoint-initdb.d/init-extensions.sql:ro
+    networks:
+      - fleet-internal
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U fleet -d fleet_shared"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fleet} -d ${POSTGRES_DB:-fleet_shared}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -24,11 +25,13 @@ services:
     container_name: fleet-rabbitmq
     restart: unless-stopped
     ports:
-      - "5672:5672"     # AMQP protocol
-      - "15672:15672"   # Management Web UI
+      - "127.0.0.1:5672:5672"     # AMQP protocol (loopback only)
+      - "127.0.0.1:15672:15672"   # Management Web UI (loopback only)
     environment:
-      RABBITMQ_DEFAULT_USER: fleet
-      RABBITMQ_DEFAULT_PASS: fleet_dev_pwd
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-fleet}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+    networks:
+      - fleet-internal
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
       interval: 10s
@@ -40,11 +43,18 @@ services:
     container_name: fleet-mosquitto
     restart: unless-stopped
     ports:
-      - "1883:1883"     # MQTT
-      - "9001:9001"     # WebSocket (optional UI connection)
+      - "127.0.0.1:1883:1883"     # MQTT (loopback only for local dev)
     volumes:
       - fleet-mosquitto-data:/mosquitto/data
       - ./infrastructure/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./infrastructure/mosquitto/acl.conf:/mosquitto/config/acl.conf:ro
+      - ./infrastructure/mosquitto/passwd:/mosquitto/config/passwd:ro
+    networks:
+      - fleet-internal
+
+networks:
+  fleet-internal:
+    driver: bridge
 
 volumes:
   fleet-pgdata:

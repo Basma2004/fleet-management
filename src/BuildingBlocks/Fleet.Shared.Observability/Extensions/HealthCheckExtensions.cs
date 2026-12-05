@@ -24,13 +24,18 @@ public static class HealthCheckExtensions
             healthChecks.AddNpgSql(dbConnection, name: "postgres", tags: ["ready"]);
         }
 
-        // 2. RabbitMQ Health Check
+        // 2. RabbitMQ Health Check (only registered when credentials are configured)
         var rabbitHost = configuration["RabbitMQ:Host"] ?? "localhost";
+        var rabbitPort = ushort.TryParse(configuration["RabbitMQ:Port"], out var parsedPort) ? parsedPort : (ushort)5672;
         var rabbitUser = configuration["RabbitMQ:Username"] ?? "fleet";
-        var rabbitPass = configuration["RabbitMQ:Password"] ?? "fleet_dev_pwd";
-        var rabbitUri = $"amqp://{rabbitUser}:{rabbitPass}@{rabbitHost}:5672/";
-
-        healthChecks.AddRabbitMQ(new Uri(rabbitUri), name: "rabbitmq", tags: ["ready"]);
+        var rabbitPass = configuration["RabbitMQ:Password"];
+        if (!string.IsNullOrWhiteSpace(rabbitPass))
+        {
+            var encodedUser = Uri.EscapeDataString(rabbitUser);
+            var encodedPass = Uri.EscapeDataString(rabbitPass);
+            var rabbitUri = $"amqp://{encodedUser}:{encodedPass}@{rabbitHost}:{rabbitPort}/";
+            healthChecks.AddRabbitMQ(new Uri(rabbitUri), name: "rabbitmq", tags: ["ready"]);
+        }
 
         return services;
     }
@@ -42,14 +47,14 @@ public static class HealthCheckExtensions
         endpoints.MapHealthChecks("/health", new HealthCheckOptions
         {
             Predicate = _ => false
-        });
+        }).AllowAnonymous();
 
         // Readiness probe: Are backing dependencies (PostgreSQL, RabbitMQ) reachable?
         // Traffic is only routed to the service when this returns 200 OK.
         endpoints.MapHealthChecks("/ready", new HealthCheckOptions
         {
             Predicate = check => check.Tags.Contains("ready")
-        });
+        }).AllowAnonymous();
 
         return endpoints;
     }

@@ -27,7 +27,12 @@ public static class MessagingServiceExtensions
                     ? parsedPort
                     : (ushort)5672;
                 var username = configuration["RabbitMQ:Username"] ?? "fleet";
-                var password = configuration["RabbitMQ:Password"] ?? "fleet_dev_pwd";
+                var password = configuration["RabbitMQ:Password"];
+                if (string.IsNullOrWhiteSpace(password))
+                {
+                    throw new InvalidOperationException(
+                        "RabbitMQ:Password must be configured via environment variables or user-secrets.");
+                }
 
                 cfg.Host(host, port, "/", h =>
                 {
