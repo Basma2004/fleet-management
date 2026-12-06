@@ -24,11 +24,12 @@ RUN dotnet restore src/Services/VehicleService/Fleet.VehicleService.Api/Fleet.Ve
 COPY src/ ./src/
 RUN dotnet publish src/Services/VehicleService/Fleet.VehicleService.Api/Fleet.VehicleService.Api.csproj -c Release -o /app/publish --no-restore
 
-# Runtime Stage (Lightweight ASP.NET 9 container)
+# Runtime Stage (Non-root ASP.NET 9 container)
 FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS runtime
 WORKDIR /app
 EXPOSE 8080
 ENV ASPNETCORE_URLS=http://+:8080
 
-COPY --from=build /app/publish .
+COPY --from=build --chown=$APP_UID:$APP_UID /app/publish .
+USER $APP_UID
 ENTRYPOINT ["dotnet", "Fleet.VehicleService.Api.dll"]

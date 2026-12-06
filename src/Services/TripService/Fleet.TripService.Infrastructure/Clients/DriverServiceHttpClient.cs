@@ -48,7 +48,7 @@ public class DriverServiceHttpClient : IDriverServiceClient
 
         using var request = new HttpRequestMessage(
             HttpMethod.Get,
-            $"/api/v1/drivers/available?from={fromParam}&to={toParam}");
+            $"/api/internal/drivers/available?from={fromParam}&to={toParam}");
         request.Headers.Add("X-Tenant-ID", tenantId.ToString());
 
         using var response = await _httpClient.SendAsync(request, ct);
