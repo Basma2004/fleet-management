@@ -26,7 +26,7 @@ public class VehicleServiceHttpClient : IVehicleServiceClient
     {
         using var request = new HttpRequestMessage(
             HttpMethod.Get,
-            $"/api/internal/vehicles/{vehicleId}");
+            $"/api/v1/vehicles/{vehicleId}");
         request.Headers.Add("X-Tenant-ID", tenantId.ToString());
 
         using var response = await _httpClient.SendAsync(request, ct);

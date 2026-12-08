@@ -7,7 +7,6 @@ namespace Fleet.FuelService.Infrastructure.Repositories;
 
 public sealed class ObdReadingRepository : IObdReadingRepository
 {
-    private const int MaxPageSize = 200;
     private readonly FuelDbContext _db;
     public ObdReadingRepository(FuelDbContext db) => _db = db;
 
@@ -24,59 +23,40 @@ public sealed class ObdReadingRepository : IObdReadingRepository
         => await _db.ObdReadings.AnyAsync(r => r.ReadingId == readingId, ct);
 
     public async Task<IReadOnlyList<ObdReading>> GetByVehicleAsync(Guid tenantVehicleId, int page, int pageSize, CancellationToken ct = default)
-    {
-        var safePage = Math.Max(1, page);
-        var safePageSize = Math.Clamp(pageSize, 1, MaxPageSize);
-
-        return await _db.ObdReadings
+        => await _db.ObdReadings
             .Where(r => r.TenantVehicleId == tenantVehicleId)
             .OrderByDescending(r => r.Ts)
-            .Skip((safePage - 1) * safePageSize)
-            .Take(safePageSize)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync(ct);
-    }
 }
 
 public sealed class FuelAlertRepository : IFuelAlertRepository
 {
-    private const int MaxPageSize = 200;
     private readonly FuelDbContext _db;
     public FuelAlertRepository(FuelDbContext db) => _db = db;
 
     public async Task<FuelAlert?> GetByIdAsync(int alertId, CancellationToken ct = default)
         => await _db.FuelAlerts.FindAsync([alertId], ct);
 
-    public async Task<FuelAlert?> GetByIdForTenantAsync(int alertId, Guid tenantId, CancellationToken ct = default)
-        => await _db.FuelAlerts.FirstOrDefaultAsync(a => a.AlertId == alertId && a.TenantId == tenantId, ct);
-
     public async Task AddAsync(FuelAlert alert, CancellationToken ct = default)
         => await _db.FuelAlerts.AddAsync(alert, ct);
 
-    public async Task<IReadOnlyList<FuelAlert>> GetByVehicleAsync(Guid tenantVehicleId, Guid tenantId, int page, int pageSize, CancellationToken ct = default)
-    {
-        var safePage = Math.Max(1, page);
-        var safePageSize = Math.Clamp(pageSize, 1, MaxPageSize);
-
-        return await _db.FuelAlerts
-            .Where(a => a.TenantVehicleId == tenantVehicleId && a.TenantId == tenantId)
+    public async Task<IReadOnlyList<FuelAlert>> GetByVehicleAsync(Guid tenantVehicleId, int page, int pageSize, CancellationToken ct = default)
+        => await _db.FuelAlerts
+            .Where(a => a.TenantVehicleId == tenantVehicleId)
             .OrderByDescending(a => a.DetectedAt)
-            .Skip((safePage - 1) * safePageSize)
-            .Take(safePageSize)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync(ct);
-    }
 
     public async Task<IReadOnlyList<FuelAlert>> GetByTenantAsync(Guid tenantId, int page, int pageSize, CancellationToken ct = default)
-    {
-        var safePage = Math.Max(1, page);
-        var safePageSize = Math.Clamp(pageSize, 1, MaxPageSize);
-
-        return await _db.FuelAlerts
+        => await _db.FuelAlerts
             .Where(a => a.TenantId == tenantId)
             .OrderByDescending(a => a.DetectedAt)
-            .Skip((safePage - 1) * safePageSize)
-            .Take(safePageSize)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync(ct);
-    }
 
     public async Task<FuelAlert?> GetLatestCooldownAlertAsync(Guid tenantVehicleId, string alertType, string modelVersion, DateTimeOffset since, CancellationToken ct = default)
         => await _db.FuelAlerts

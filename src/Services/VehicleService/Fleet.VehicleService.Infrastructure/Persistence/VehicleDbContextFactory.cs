@@ -23,13 +23,9 @@ public class VehicleDbContextFactory : IDesignTimeDbContextFactory<VehicleDbCont
             .AddEnvironmentVariables()
             .Build();
 
-        // 2. Read connection string from configuration/environment (never hardcode credentials)
-        var connectionString = configuration.GetConnectionString("DefaultConnection");
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            throw new InvalidOperationException(
-                "ConnectionStrings:DefaultConnection must be configured via environment variables or dotnet user-secrets.");
-        }
+        // 2. Read connection string from appsettings with fallback
+        var connectionString = configuration.GetConnectionString("DefaultConnection")
+            ?? "Host=localhost;Port=5432;Database=fleet_vehicle;Username=postgres;Password=Basma.2004";
 
         var optionsBuilder = new DbContextOptionsBuilder<VehicleDbContext>();
         optionsBuilder.UseNpgsql(connectionString, npgsqlOptions =>

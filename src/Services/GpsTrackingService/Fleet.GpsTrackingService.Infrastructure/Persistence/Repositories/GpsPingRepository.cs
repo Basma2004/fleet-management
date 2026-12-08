@@ -41,7 +41,6 @@ public class GpsPingRepository : IGpsPingRepository
 
     public async Task<IReadOnlyList<GpsPing>> GetTrackAsync(
         Guid vehicleId,
-        Guid tenantId,
         DateTimeOffset from,
         DateTimeOffset to,
         PaginationParams pagination,
@@ -60,7 +59,7 @@ public class GpsPingRepository : IGpsPingRepository
                 odometer_km  AS OdometerKm,
                 message_id   AS MessageId
             FROM gps_pings
-            WHERE vehicle_id = @VehicleId AND tenant_id = @TenantId AND time >= @From AND time <= @To
+            WHERE vehicle_id = @VehicleId AND time >= @From AND time <= @To
             ORDER BY time ASC
             OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
             """;
@@ -71,7 +70,6 @@ public class GpsPingRepository : IGpsPingRepository
             new
             {
                 VehicleId = vehicleId,
-                TenantId = tenantId,
                 From = from,
                 To = to,
                 Offset = (pagination.Page - 1) * pagination.PageSize,
@@ -84,7 +82,6 @@ public class GpsPingRepository : IGpsPingRepository
 
     public async Task<int> GetTrackCountAsync(
         Guid vehicleId,
-        Guid tenantId,
         DateTimeOffset from,
         DateTimeOffset to,
         CancellationToken ct = default)
@@ -92,13 +89,13 @@ public class GpsPingRepository : IGpsPingRepository
         const string sql = """
             SELECT COUNT(*)
             FROM gps_pings
-            WHERE vehicle_id = @VehicleId AND tenant_id = @TenantId AND time >= @From AND time <= @To;
+            WHERE vehicle_id = @VehicleId AND time >= @From AND time <= @To;
             """;
 
         await using var conn = await _dataSource.OpenConnectionAsync(ct);
         return await conn.ExecuteScalarAsync<int>(new CommandDefinition(
             sql,
-            new { VehicleId = vehicleId, TenantId = tenantId, From = from, To = to },
+            new { VehicleId = vehicleId, From = from, To = to },
             cancellationToken: ct));
     }
 

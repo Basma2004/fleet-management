@@ -14,7 +14,8 @@ public class DriverStatusTests
 
     public DriverStatusTests(DriverApiFactory factory)
     {
-        _client = factory.CreateAuthenticatedClient(_tenantId);
+        _client = factory.CreateClient();
+        _client.DefaultRequestHeaders.Add("X-Tenant-ID", _tenantId.ToString());
     }
 
     [Fact]

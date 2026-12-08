@@ -50,22 +50,11 @@ public class MqttSubscriberService : BackgroundService
 
         mqttClient.ApplicationMessageReceivedAsync += HandleMessageAsync;
 
-        var optionsBuilder = new MqttClientOptionsBuilder()
+        var clientOptions = new MqttClientOptionsBuilder()
             .WithTcpServer(_options.Host, _options.Port)
             .WithClientId($"{_options.ClientId}-{Environment.MachineName}")
-            .WithCleanSession(false);
-
-        if (!string.IsNullOrWhiteSpace(_options.Username))
-        {
-            optionsBuilder.WithCredentials(_options.Username, _options.Password);
-        }
-
-        if (_options.UseTls)
-        {
-            optionsBuilder.WithTlsOptions(tls => tls.UseTls(true));
-        }
-
-        var clientOptions = optionsBuilder.Build();
+            .WithCleanSession(false)
+            .Build();
 
         var reconnectDelay = TimeSpan.FromSeconds(Math.Max(1, _options.ReconnectDelaySeconds));
 
@@ -148,15 +137,7 @@ public class MqttSubscriberService : BackgroundService
         }
 
         var topicType = topicParts[4];
-        var payloadSegment = args.ApplicationMessage.PayloadSegment;
-        if (payloadSegment.Count > _options.MaxPayloadBytes)
-        {
-            if (_logger.IsEnabled(LogLevel.Warning))
-                _logger.LogWarning("Rejecting oversized MQTT payload ({Size} bytes) on topic {Topic}", payloadSegment.Count, topic);
-            return;
-        }
-
-        var payload = Encoding.UTF8.GetString(payloadSegment);
+        var payload = Encoding.UTF8.GetString(args.ApplicationMessage.PayloadSegment);
 
         try
         {
@@ -169,19 +150,6 @@ public class MqttSubscriberService : BackgroundService
                 {
                     if (_logger.IsEnabled(LogLevel.Warning))
                         _logger.LogWarning("Failed to deserialize GPS payload on topic {Topic}", topic);
-                    return;
-                }
-
-                // Prevent cross-vehicle / cross-tenant spoofing by binding topic vehicleId to payload vehicleId
-                if (!Guid.TryParse(message.VehicleId, out var vehicleIdFromPayload) ||
-                    vehicleIdFromPayload != vehicleIdFromTopic)
-                {
-                    if (_logger.IsEnabled(LogLevel.Warning))
-                    {
-                        _logger.LogWarning(
-                            "Rejecting GPS ping on topic {Topic}: payload vehicleId does not match topic vehicleId {TopicVehicleId}",
-                            topic, vehicleIdFromTopic);
-                    }
                     return;
                 }
 

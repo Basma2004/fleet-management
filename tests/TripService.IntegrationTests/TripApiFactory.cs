@@ -1,8 +1,3 @@
-using System.Net.Http.Headers;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
-using Fleet.Shared.Auth;
 using Fleet.Shared.Contracts.IntegrationEvents;
 using Fleet.TripService.Application.Clients;
 using Fleet.TripService.Infrastructure.Persistence;
@@ -22,10 +17,6 @@ namespace TripService.IntegrationTests;
 
 public class TripApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private const string TestJwtIssuer = "https://test.fleet.local";
-    private const string TestJwtAudience = "fleet-api";
-    private const string TestJwtSigningKey = "Test-Only-Signing-Key-At-Least-32-Bytes-Long!";
-
     public Mock<IDriverServiceClient> DriverClientMock { get; } = new();
     public Mock<IVehicleServiceClient> VehicleClientMock { get; } = new();
     public Mock<IGpsServiceClient> GpsClientMock { get; } = new();
@@ -34,13 +25,13 @@ public class TripApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         .WithImage("timescale/timescaledb-ha:pg16-all")
         .WithDatabase("fleet_trip_test")
         .WithUsername("fleet")
-        .WithPassword("test_ephemeral_pg_pwd")
+        .WithPassword("fleet_dev_pwd")
         .Build();
 
     private readonly RabbitMqContainer _rabbitContainer = new RabbitMqBuilder()
         .WithImage("rabbitmq:3-management")
         .WithUsername("fleet")
-        .WithPassword("test_ephemeral_rmq_pwd")
+        .WithPassword("fleet_dev_pwd")
         .Build();
 
     public TripApiFactory()
@@ -95,13 +86,7 @@ public class TripApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 ["RabbitMQ:Host"] = _rabbitContainer.Hostname,
                 ["RabbitMQ:Port"] = _rabbitContainer.GetMappedPublicPort(5672).ToString(),
                 ["RabbitMQ:Username"] = "fleet",
-                ["RabbitMQ:Password"] = "test_ephemeral_rmq_pwd",
-                ["InternalApi:ApiKey"] = "test-internal-api-key-123",
-                ["Jwt:Issuer"] = TestJwtIssuer,
-                ["Jwt:Audience"] = TestJwtAudience,
-                ["Jwt:SigningKey"] = TestJwtSigningKey,
-                ["RateLimiting:PermitLimitPerMinute"] = "10000",
-                ["RateLimiting:WritePermitLimitPerMinute"] = "10000"
+                ["RabbitMQ:Password"] = "fleet_dev_pwd"
             });
         });
 
@@ -117,42 +102,12 @@ public class TripApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         });
     }
 
-    public HttpClient CreateTenantClient(
-        Guid tenantId,
-        string role = Roles.SystemAdmin,
-        string userId = "test-user")
+    public HttpClient CreateTenantClient(Guid tenantId)
     {
         var client = CreateClient();
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", CreateTestJwt(tenantId, role, userId));
+        client.DefaultRequestHeaders.Add("X-Tenant-ID", tenantId.ToString());
         return client;
     }
-
-    public static string CreateTestJwt(Guid tenantId, string role = Roles.SystemAdmin, string userId = "test-user")
-    {
-        var now = DateTimeOffset.UtcNow;
-        var headerJson = JsonSerializer.Serialize(new { alg = "HS256", typ = "JWT" });
-        var payloadJson = JsonSerializer.Serialize(new Dictionary<string, object>
-        {
-            ["sub"] = userId,
-            ["tenant_id"] = tenantId.ToString(),
-            ["role"] = role,
-            ["iss"] = TestJwtIssuer,
-            ["aud"] = TestJwtAudience,
-            ["iat"] = now.ToUnixTimeSeconds(),
-            ["exp"] = now.AddHours(1).ToUnixTimeSeconds()
-        });
-
-        var header = Base64UrlEncode(Encoding.UTF8.GetBytes(headerJson));
-        var payload = Base64UrlEncode(Encoding.UTF8.GetBytes(payloadJson));
-        var signingInput = $"{header}.{payload}";
-        using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(TestJwtSigningKey));
-        var signature = Base64UrlEncode(hmac.ComputeHash(Encoding.ASCII.GetBytes(signingInput)));
-        return $"{signingInput}.{signature}";
-    }
-
-    private static string Base64UrlEncode(byte[] bytes) =>
-        Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
     public async Task PublishPositionUpdateAsync(VehiclePositionUpdated message)
     {

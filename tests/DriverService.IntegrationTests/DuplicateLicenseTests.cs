@@ -21,7 +21,8 @@ public class DuplicateLicenseTests
     {
         // Arrange
         var tenantId = Guid.NewGuid();
-        using var client = _factory.CreateAuthenticatedClient(tenantId);
+        using var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Tenant-ID", tenantId.ToString());
 
         var first = new CreateDriverRequest("Driver One", "DL-UNIQUE-99", FutureExpiry, null, null);
         var duplicate = new CreateDriverRequest("Driver Two", "dl-unique-99", FutureExpiry, null, null);
@@ -39,8 +40,11 @@ public class DuplicateLicenseTests
     public async Task Create_WithSameLicenseInDifferentTenant_ShouldSucceed()
     {
         // Arrange: two different tenants
-        using var tenantAClient = _factory.CreateAuthenticatedClient(Guid.NewGuid());
-        using var tenantBClient = _factory.CreateAuthenticatedClient(Guid.NewGuid());
+        using var tenantAClient = _factory.CreateClient();
+        tenantAClient.DefaultRequestHeaders.Add("X-Tenant-ID", Guid.NewGuid().ToString());
+
+        using var tenantBClient = _factory.CreateClient();
+        tenantBClient.DefaultRequestHeaders.Add("X-Tenant-ID", Guid.NewGuid().ToString());
 
         var request = new CreateDriverRequest("Shared License Driver", "DL-MULTI-TENANT", FutureExpiry, null, null);
 

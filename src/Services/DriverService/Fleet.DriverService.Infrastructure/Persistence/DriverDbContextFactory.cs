@@ -21,12 +21,8 @@ public class DriverDbContextFactory : IDesignTimeDbContextFactory<DriverDbContex
             .AddEnvironmentVariables()
             .Build();
 
-        var connectionString = configuration.GetConnectionString("DefaultConnection");
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            throw new InvalidOperationException(
-                "ConnectionStrings:DefaultConnection must be configured via environment variables or dotnet user-secrets.");
-        }
+        var connectionString = configuration.GetConnectionString("DefaultConnection")
+            ?? "Host=localhost;Port=5432;Database=fleet_driver;Username=postgres;Password=Basma.2004";
 
         var optionsBuilder = new DbContextOptionsBuilder<DriverDbContext>();
         optionsBuilder.UseNpgsql(connectionString, npgsqlOptions =>

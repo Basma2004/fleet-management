@@ -25,7 +25,7 @@ public class TrackQueryValidationTests
         var from = DateTimeOffset.UtcNow.AddDays(-8);
         var to = DateTimeOffset.UtcNow;
 
-        var result = await _sut.GetTrackAsync(Guid.NewGuid(), Guid.NewGuid(), from, to, new PaginationParams());
+        var result = await _sut.GetTrackAsync(Guid.NewGuid(), from, to, new PaginationParams());
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Contain("7 days");
@@ -37,7 +37,7 @@ public class TrackQueryValidationTests
         var from = DateTimeOffset.UtcNow;
         var to = from.AddHours(-1);
 
-        var result = await _sut.GetTrackAsync(Guid.NewGuid(), Guid.NewGuid(), from, to, new PaginationParams());
+        var result = await _sut.GetTrackAsync(Guid.NewGuid(), from, to, new PaginationParams());
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Contain("earlier");
@@ -47,20 +47,19 @@ public class TrackQueryValidationTests
     public async Task GetTrackAsync_ValidRange_ReturnsPagedTrackPoints()
     {
         var vehicleId = Guid.NewGuid();
-        var tenantId = Guid.NewGuid();
         var from = DateTimeOffset.UtcNow.AddHours(-2);
         var to = DateTimeOffset.UtcNow;
         var pagination = new PaginationParams { Page = 1, PageSize = 10 };
 
-        _pingRepo.Setup(r => r.GetTrackAsync(vehicleId, tenantId, from, to, pagination, It.IsAny<CancellationToken>()))
+        _pingRepo.Setup(r => r.GetTrackAsync(vehicleId, from, to, pagination, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new[]
             {
-                new GpsPing { Time = from.AddMinutes(10), VehicleId = vehicleId, TenantId = tenantId, Lat = 40.71, Lon = -74.00, SpeedKph = 40f, Heading = 90f, MessageId = Guid.NewGuid() }
+                new GpsPing { Time = from.AddMinutes(10), VehicleId = vehicleId, TenantId = Guid.NewGuid(), Lat = 40.71, Lon = -74.00, SpeedKph = 40f, Heading = 90f, MessageId = Guid.NewGuid() }
             });
-        _pingRepo.Setup(r => r.GetTrackCountAsync(vehicleId, tenantId, from, to, It.IsAny<CancellationToken>()))
+        _pingRepo.Setup(r => r.GetTrackCountAsync(vehicleId, from, to, It.IsAny<CancellationToken>()))
             .ReturnsAsync(1);
 
-        var result = await _sut.GetTrackAsync(vehicleId, tenantId, from, to, pagination);
+        var result = await _sut.GetTrackAsync(vehicleId, from, to, pagination);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.TotalCount.Should().Be(1);
@@ -87,20 +86,6 @@ public class TrackQueryValidationTests
             .ReturnsAsync((VehiclePosition?)null);
 
         var result = await _sut.GetLatestLocationAsync(vehicleId);
-
-        result.IsFailure.Should().BeTrue();
-        result.Error.Should().Contain("not found");
-    }
-
-    [Fact]
-    public async Task GetLatestLocationAsync_ForDifferentTenant_ReturnsFailure()
-    {
-        var vehicleId = Guid.NewGuid();
-        var otherTenantId = Guid.NewGuid();
-        _posRepo.Setup(r => r.GetLatestForTenantAsync(vehicleId, otherTenantId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((VehiclePosition?)null);
-
-        var result = await _sut.GetLatestLocationAsync(vehicleId, otherTenantId);
 
         result.IsFailure.Should().BeTrue();
         result.Error.Should().Contain("not found");

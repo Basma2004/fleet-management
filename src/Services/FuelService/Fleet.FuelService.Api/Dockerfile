@@ -1,5 +1,5 @@
 # Build Stage
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+FROM python:3.12-slim
 WORKDIR /app
 
 COPY Directory.Build.props ./
@@ -21,12 +21,11 @@ RUN dotnet restore src/Services/FuelService/Fleet.FuelService.Api/Fleet.FuelServ
 COPY src/ ./src/
 RUN dotnet publish src/Services/FuelService/Fleet.FuelService.Api/Fleet.FuelService.Api.csproj -c Release -o /app/publish --no-restore
 
-# Runtime Stage (Non-root ASP.NET 9 container)
+# Runtime Stage
 FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS runtime
 WORKDIR /app
 EXPOSE 8080
 ENV ASPNETCORE_URLS=http://+:8080
 
-COPY --from=build --chown=$APP_UID:$APP_UID /app/publish .
-USER $APP_UID
+COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "Fleet.FuelService.Api.dll"]

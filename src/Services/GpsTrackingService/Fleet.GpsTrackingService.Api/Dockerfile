@@ -24,12 +24,11 @@ RUN dotnet restore src/Services/GpsTrackingService/Fleet.GpsTrackingService.Api/
 COPY src/ ./src/
 RUN dotnet publish src/Services/GpsTrackingService/Fleet.GpsTrackingService.Api/Fleet.GpsTrackingService.Api.csproj -c Release -o /app/publish --no-restore
 
-# Runtime Stage (Non-root ASP.NET 9 container)
+# Runtime Stage
 FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS runtime
 WORKDIR /app
 EXPOSE 8080
 ENV ASPNETCORE_URLS=http://+:8080
 
-COPY --from=build --chown=$APP_UID:$APP_UID /app/publish .
-USER $APP_UID
+COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "Fleet.GpsTrackingService.Api.dll"]
