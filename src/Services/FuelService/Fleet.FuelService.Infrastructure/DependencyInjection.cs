@@ -43,20 +43,15 @@ public static class DependencyInjection
         // Rule-based detector (always registered)
         services.AddScoped<IAnomalyDetector, RuleBasedAnomalyDetector>();
 
-        // ML sidecar HTTP client with Polly and internal API key authentication
+        // ML sidecar HTTP client with Polly
         var mlSection = configuration.GetSection("Ml");
         var sidecarUrl = mlSection["SidecarUrl"] ?? "http://localhost:8001";
         var timeoutMs = int.TryParse(mlSection["TimeoutMs"], out var t) ? t : 500;
-        var internalApiKey = configuration["InternalApi:ApiKey"];
 
         services.AddHttpClient<IMlSidecarClient, MlSidecarHttpClient>(client =>
         {
             client.BaseAddress = new Uri(sidecarUrl);
             client.Timeout = TimeSpan.FromMilliseconds(timeoutMs * 3); // outer timeout
-            if (!string.IsNullOrWhiteSpace(internalApiKey))
-            {
-                client.DefaultRequestHeaders.Add("X-Internal-Api-Key", internalApiKey);
-            }
         })
         .AddPolicyHandler(GetRetryPolicy())
         .AddPolicyHandler(GetCircuitBreakerPolicy());
@@ -71,9 +66,6 @@ public static class DependencyInjection
             {
                 Host = configuration["Mqtt:Host"] ?? "localhost",
                 Port = int.TryParse(configuration["Mqtt:Port"], out var p) ? p : 1883,
-                Username = configuration["Mqtt:Username"],
-                Password = configuration["Mqtt:Password"],
-                UseTls = bool.TryParse(configuration["Mqtt:UseTls"], out var tls) && tls,
             };
             return opts;
         });

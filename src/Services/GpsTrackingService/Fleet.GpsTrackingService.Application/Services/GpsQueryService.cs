@@ -38,28 +38,8 @@ public class GpsQueryService : IGpsQueryService
             position.IsStale));
     }
 
-    public async Task<Result<VehicleLocationResponse>> GetLatestLocationAsync(
-        Guid vehicleId,
-        Guid tenantId,
-        CancellationToken ct = default)
-    {
-        var position = await _positionRepository.GetLatestForTenantAsync(vehicleId, tenantId, ct);
-        if (position is null)
-            return Result.Failure<VehicleLocationResponse>("Vehicle location not found.");
-
-        return Result.Success(new VehicleLocationResponse(
-            position.Lat,
-            position.Lon,
-            position.SpeedKph,
-            position.Heading,
-            position.Ignition,
-            position.LastUpdated,
-            position.IsStale));
-    }
-
     public async Task<Result<PagedResult<TrackPointResponse>>> GetTrackAsync(
         Guid vehicleId,
-        Guid tenantId,
         DateTimeOffset from,
         DateTimeOffset to,
         PaginationParams pagination,
@@ -71,8 +51,8 @@ public class GpsQueryService : IGpsQueryService
         if (to - from > MaxTrackRange)
             return Result.Failure<PagedResult<TrackPointResponse>>("Track query range cannot exceed 7 days.");
 
-        var pings = await _pingRepository.GetTrackAsync(vehicleId, tenantId, from, to, pagination, ct);
-        var totalCount = await _pingRepository.GetTrackCountAsync(vehicleId, tenantId, from, to, ct);
+        var pings = await _pingRepository.GetTrackAsync(vehicleId, from, to, pagination, ct);
+        var totalCount = await _pingRepository.GetTrackCountAsync(vehicleId, from, to, ct);
 
         var items = pings
             .Select(p => new TrackPointResponse(p.Time, p.Lat, p.Lon, p.SpeedKph, p.Heading))

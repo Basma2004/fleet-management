@@ -1,7 +1,6 @@
+using Fleet.GpsTrackingService.Api.Filters;
 using Fleet.GpsTrackingService.Application.DTOs;
 using Fleet.GpsTrackingService.Application.Services;
-using Fleet.Shared.Auth.Filters;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Fleet.GpsTrackingService.Api.Controllers;
@@ -9,7 +8,6 @@ namespace Fleet.GpsTrackingService.Api.Controllers;
 [ApiController]
 [Route("api/internal/vehicles")]
 [Produces("application/json")]
-[AllowAnonymous]
 [InternalApiKey]
 public class InternalVehiclesController : ControllerBase
 {

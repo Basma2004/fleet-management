@@ -1,58 +1,34 @@
+using Fleet.GpsTrackingService.Api.Middleware;
 using Fleet.GpsTrackingService.Application;
 using Fleet.GpsTrackingService.Infrastructure;
 using Fleet.GpsTrackingService.Infrastructure.Persistence;
-using Fleet.Shared.Auth.Extensions;
+using Fleet.Shared.Auth;
 using Fleet.Shared.Messaging.Extensions;
 using Fleet.Shared.Observability.Extensions;
 using Fleet.Shared.Observability.Middleware;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
-
-// 0. Kestrel hardening
-builder.WebHost.ConfigureFleetKestrel();
 
 // 1. Observability: Serilog & OpenTelemetry
 builder.Host.UseFleetObservability("gps-tracking-service");
 
-// 2. Controllers & Swagger Documentation (Development only)
+// 2. Controllers & Swagger Documentation
 builder.Services.AddControllers();
-if (builder.Environment.IsDevelopment())
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(options =>
 {
-    builder.Services.AddEndpointsApiExplorer();
-    builder.Services.AddSwaggerGen(options =>
+    options.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
     {
-        options.SwaggerDoc("v1", new OpenApiInfo
-        {
-            Title = "Fleet GPS & Live Tracking Service API",
-            Version = "v1",
-            Description = "Real-time MQTT GPS Ingestion, TimescaleDB Track History, PostGIS Nearby & Geofence Evaluation"
-        });
-        options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-        {
-            Name = "Authorization",
-            Type = SecuritySchemeType.Http,
-            Scheme = "bearer",
-            BearerFormat = "JWT",
-            In = ParameterLocation.Header,
-            Description = "Paste a valid JWT (without the 'Bearer ' prefix)."
-        });
-        options.AddSecurityRequirement(new OpenApiSecurityRequirement
-        {
-            {
-                new OpenApiSecurityScheme
-                {
-                    Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
-                },
-                Array.Empty<string>()
-            }
-        });
+        Title = "Fleet GPS & Live Tracking Service API",
+        Version = "v1",
+        Description = "Real-time MQTT GPS Ingestion, TimescaleDB Track History, PostGIS Nearby & Geofence Evaluation"
     });
-}
+});
 
-// 3. Shared Security (JWT Auth, RBAC + Tenant Enforcement, CORS, Rate Limiting, HSTS, Exception Handler)
-builder.Services.AddFleetSecurity(builder.Configuration, builder.Environment);
+// 3. Exception Handling (RFC 7807)
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 
 // 4. Infrastructure (TimescaleDB + PostGIS + Dapper + MQTT Subscriber)
 builder.Services.AddGpsTrackingInfrastructure(builder.Configuration);
@@ -63,12 +39,16 @@ builder.Services.AddFleetMessaging(builder.Configuration);
 // 6. Application Services & Validators
 builder.Services.AddGpsTrackingApplication();
 
-// 7. Health Checks (Postgres & RabbitMQ)
+// 7. Multi-Tenant / User Context
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+
+// 8. Health Checks (Postgres & RabbitMQ)
 builder.Services.AddFleetHealthChecks(builder.Configuration);
 
 var app = builder.Build();
 
-// Automatically apply pending EF Core + TimescaleDB migrations on startup in Development ONLY
+// Automatically apply pending EF Core + TimescaleDB migrations on startup in Development
 if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
@@ -76,13 +56,7 @@ if (app.Environment.IsDevelopment())
     await dbContext.Database.MigrateAsync();
 }
 
-// Hardened HTTP Pipeline
-app.UseFleetSecurityHeaders();
-app.UseMiddleware<CorrelationIdMiddleware>();
-app.UseExceptionHandler();
-app.UseStatusCodePages();
-app.UseFleetHstsAndHttps();
-
+// Swagger UI in Development
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -92,11 +66,14 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+// Exception Handling & Correlation ID Tracking
+app.UseExceptionHandler();
+app.UseMiddleware<CorrelationIdMiddleware>();
+
 app.UseRouting();
-app.UseFleetAuth();
 
 app.MapFleetHealthChecks();
-app.MapControllers().RequireAuthorization();
+app.MapControllers();
 
 app.Run();
 

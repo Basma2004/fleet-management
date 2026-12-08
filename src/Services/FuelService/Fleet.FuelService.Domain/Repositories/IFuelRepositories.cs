@@ -13,9 +13,8 @@ public interface IObdReadingRepository
 public interface IFuelAlertRepository
 {
     Task<FuelAlert?> GetByIdAsync(int alertId, CancellationToken ct = default);
-    Task<FuelAlert?> GetByIdForTenantAsync(int alertId, Guid tenantId, CancellationToken ct = default);
     Task AddAsync(FuelAlert alert, CancellationToken ct = default);
-    Task<IReadOnlyList<FuelAlert>> GetByVehicleAsync(Guid tenantVehicleId, Guid tenantId, int page, int pageSize, CancellationToken ct = default);
+    Task<IReadOnlyList<FuelAlert>> GetByVehicleAsync(Guid tenantVehicleId, int page, int pageSize, CancellationToken ct = default);
     Task<IReadOnlyList<FuelAlert>> GetByTenantAsync(Guid tenantId, int page, int pageSize, CancellationToken ct = default);
     Task<FuelAlert?> GetLatestCooldownAlertAsync(Guid tenantVehicleId, string alertType, string modelVersion, DateTimeOffset since, CancellationToken ct = default);
     Task SaveChangesAsync(CancellationToken ct = default);

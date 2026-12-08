@@ -1,21 +1,14 @@
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 
-namespace Fleet.Shared.Auth.Filters;
+namespace Fleet.GpsTrackingService.Api.Filters;
 
-/// <summary>
-/// Secures internal service-to-service endpoints by validating the X-Internal-Api-Key header
-/// against configuration (InternalApi:ApiKey) using constant-time SHA-256 comparison.
-/// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
 public sealed class InternalApiKeyAttribute : Attribute, IAsyncActionFilter
 {
-    public const string HeaderName = "X-Internal-Api-Key";
+    private const string HeaderName = "X-Internal-Api-Key";
 
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {

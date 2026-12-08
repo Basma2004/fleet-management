@@ -37,16 +37,6 @@ public sealed class ObdMqttConsumer : IDisposable
             .WithClientId($"fuel-service-{Guid.NewGuid():N}")
             .WithCleanSession();
 
-        if (!string.IsNullOrWhiteSpace(_options.Username))
-        {
-            optionsBuilder.WithCredentials(_options.Username, _options.Password);
-        }
-
-        if (_options.UseTls)
-        {
-            optionsBuilder.WithTlsOptions(tls => tls.UseTls(true));
-        }
-
         await _mqttClient.ConnectAsync(optionsBuilder.Build(), ct);
         await _mqttClient.SubscribeAsync("fleet/+/vehicle/+/obd", cancellationToken: ct);
         if (_logger.IsEnabled(LogLevel.Information))
@@ -60,17 +50,11 @@ public sealed class ObdMqttConsumer : IDisposable
             var topic = args.ApplicationMessage.Topic;
             var parts = topic.Split('/');
             // fleet/{tenantId}/vehicle/{vehicleId}/obd
-            if (parts.Length != 5) return;
+            if (parts.Length < 5) return;
             if (!Guid.TryParse(parts[1], out var tenantId)) return;
             if (!Guid.TryParse(parts[3], out var vehicleId)) return;
 
             var payload = args.ApplicationMessage.PayloadSegment;
-            if (payload.Count > _options.MaxPayloadBytes)
-            {
-                _logger.LogWarning("Rejecting oversized OBD MQTT payload ({Size} bytes) on topic {Topic}", payload.Count, topic);
-                return;
-            }
-
             var json = JsonSerializer.Deserialize<ObdMqttPayload>(payload);
             if (json is null) return;
 
@@ -147,8 +131,4 @@ public class MqttOptions
 {
     public string Host { get; set; } = "localhost";
     public int Port { get; set; } = 1883;
-    public string? Username { get; set; }
-    public string? Password { get; set; }
-    public bool UseTls { get; set; }
-    public int MaxPayloadBytes { get; set; } = 65_536;
 }
