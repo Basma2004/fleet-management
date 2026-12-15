@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { loginWithCredentials, requestPasswordReset } from '../api/auth'
 import { IconArrow, IconCheck, IconLanguage } from '../components/ui/icons'
 import { Logo } from '../components/ui/Logo'
 import { cn } from '../lib/cn'
@@ -9,14 +10,18 @@ export default function Login() {
   const nav = useNavigate()
   const { isAr, toggleLang } = useI18n()
   const [email, setEmail] = useState('ganna@meeltech.io')
-  const [pw, setPw] = useState('••••••••••••')
+  const [pw, setPw] = useState('')
+  const [totpCode, setTotpCode] = useState('')
+  const [mfaRequired, setMfaRequired] = useState(false)
   const [showPw, setShowPw] = useState(false)
   const [remember, setRemember] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [offlineHint, setOfflineHint] = useState(false)
   const [error, setError] = useState('')
   const [resetMode, setResetMode] = useState(false)
   const [resetSent, setResetSent] = useState(false)
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!email.trim()) {
       setError(isAr ? 'يرجى إدخال البريد الإلكتروني.' : 'Please enter your work email.')
@@ -26,11 +31,46 @@ export default function Login() {
       setError(isAr ? 'يرجى إدخال كلمة المرور.' : 'Please enter your password.')
       return
     }
-    setError('')
-    if (resetMode) {
-      setResetSent(true)
+    if (mfaRequired && !totpCode.trim()) {
+      setError(isAr ? 'يرجى إدخال رمز التحقق الثنائي (6 أرقام).' : 'Please enter your 6-digit 2FA code.')
       return
     }
+
+    setError('')
+    setOfflineHint(false)
+    setBusy(true)
+    try {
+      if (resetMode) {
+        await requestPasswordReset(email.trim())
+        setResetSent(true)
+        return
+      }
+      const result = await loginWithCredentials(email.trim(), pw, {
+        totpCode: mfaRequired ? totpCode.trim() : undefined,
+        rememberMe: remember,
+      })
+      if (result.mfaRequired) {
+        setMfaRequired(true)
+        return
+      }
+      localStorage.setItem('meeltech.source', 'api')
+      nav('/')
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      const isNetwork = msg.includes('Failed to fetch') || msg.includes('HTTP 502') || msg.includes('HTTP 503') || msg.includes('ECONNREFUSED')
+      setOfflineHint(isNetwork)
+      setError(
+        isNetwork
+          ? (isAr ? 'خدمة المصادقة غير متصلة حالياً. يمكنك المتابعة بوضع العرض التجريبي.' : 'Auth service is unreachable. Start the backend or continue in Demo mode.')
+          : msg,
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const continueDemo = () => {
+    localStorage.setItem('meeltech.source', 'mock')
     nav('/')
   }
 
@@ -59,12 +99,16 @@ export default function Login() {
           <h1 className="mt-2 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink">
             {resetMode
               ? (isAr ? 'استعادة كلمة المرور' : 'Reset your password')
-              : (isAr ? 'مرحباً بعودتك' : 'Welcome back')}
+              : mfaRequired
+                ? (isAr ? 'التحقق الثنائي (2FA)' : 'Two-factor verification')
+                : (isAr ? 'مرحباً بعودتك' : 'Welcome back')}
           </h1>
           <p className="mt-1.5 text-[13.5px] text-ink-2">
             {resetMode
               ? (isAr ? 'أدخل بريدك الإلكتروني وسنرسل لك رابط الاستعادة.' : 'Enter your work email and we will send a reset link.')
-              : (isAr ? 'سجّل الدخول لمتابعة المركبات، الوقود، والتنبيهات.' : 'Sign in to monitor vehicles, fuel, and live alerts.')}
+              : mfaRequired
+                ? (isAr ? 'أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة.' : 'Enter the 6-digit code from your authenticator app.')
+                : (isAr ? 'سجّل الدخول لمتابعة المركبات، الوقود، والتنبيهات.' : 'Sign in to monitor vehicles, fuel, and live alerts.')}
           </p>
 
           {resetMode && resetSent ? (
@@ -93,7 +137,7 @@ export default function Login() {
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="mt-7 space-y-4">
+            <form onSubmit={e => { void handleSubmit(e) }} className="mt-7 space-y-4">
               <div>
                 <label className="block text-[12.5px] font-medium text-ink" htmlFor="email">
                   {isAr ? 'البريد الإلكتروني للعمل' : 'Work email'}
@@ -103,7 +147,7 @@ export default function Login() {
                   type="email"
                   autoComplete="email"
                   value={email}
-                  onChange={e => { setEmail(e.target.value); setError('') }}
+                  onChange={e => { setEmail(e.target.value); setError(''); setMfaRequired(false) }}
                   placeholder="name@meeltech.io"
                   className={cn(inputCls, 'mt-1.5')}
                 />
@@ -117,7 +161,7 @@ export default function Login() {
                     </label>
                     <button
                       type="button"
-                      onClick={() => { setResetMode(true); setError('') }}
+                      onClick={() => { setResetMode(true); setMfaRequired(false); setError('') }}
                       className="text-[12px] font-medium text-ink-2 underline-offset-2 hover:text-ink hover:underline"
                     >
                       {isAr ? 'نسيت كلمة المرور؟' : 'Forgot password?'}
@@ -144,6 +188,25 @@ export default function Login() {
                 </div>
               )}
 
+              {!resetMode && mfaRequired && (
+                <div>
+                  <label className="block text-[12.5px] font-medium text-ink" htmlFor="totp">
+                    {isAr ? 'رمز التحقق (2FA)' : '2FA authenticator code'}
+                  </label>
+                  <input
+                    id="totp"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={totpCode}
+                    onChange={e => { setTotpCode(e.target.value); setError('') }}
+                    placeholder="123456"
+                    className={cn(inputCls, 'mt-1.5 font-mono tracking-widest')}
+                  />
+                </div>
+              )}
+
               {!resetMode && (
                 <label className="flex cursor-pointer items-center gap-2.5 pt-0.5 text-[12.5px] text-ink-2 select-none">
                   <input
@@ -164,11 +227,30 @@ export default function Login() {
 
               <button
                 type="submit"
-                className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[14px] font-medium text-white transition-colors hover:bg-ink/90"
+                disabled={busy}
+                className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[14px] font-medium text-white transition-colors hover:bg-ink/90 disabled:opacity-60"
               >
-                <span>{resetMode ? (isAr ? 'إرسال رابط الاستعادة' : 'Send reset link') : (isAr ? 'تسجيل الدخول' : 'Sign in')}</span>
+                <span>
+                  {busy
+                    ? (isAr ? 'جارٍ التحقق…' : 'Signing in…')
+                    : resetMode
+                      ? (isAr ? 'إرسال رابط الاستعادة' : 'Send reset link')
+                      : mfaRequired
+                        ? (isAr ? 'تأكيد الرمز' : 'Verify code')
+                        : (isAr ? 'تسجيل الدخول' : 'Sign in')}
+                </span>
                 <IconArrow className="size-4 rtl:rotate-180" />
               </button>
+
+              {offlineHint && (
+                <button
+                  type="button"
+                  onClick={continueDemo}
+                  className="h-10 w-full rounded-full border border-line bg-canvas text-[13px] font-medium text-ink hover:bg-line/30"
+                >
+                  {isAr ? 'المتابعة بوضع العرض التجريبي' : 'Continue in Demo mode'}
+                </button>
+              )}
 
               {resetMode && (
                 <button
@@ -186,7 +268,7 @@ export default function Login() {
         {/* Footer */}
         <div className="mt-8 flex items-center justify-between border-t border-line/70 pt-4 text-[11.5px] text-ink-3">
           <span>© 2026 MeelTech</span>
-          <span>{isAr ? 'حماية RBAC · دخول آمن' : 'RBAC · Encrypted access'}</span>
+          <span>{isAr ? 'حماية RBAC · دخول آمن' : 'RBAC · JWT + 2FA'}</span>
         </div>
       </div>
     </div>
