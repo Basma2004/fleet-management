@@ -17,15 +17,18 @@ public sealed class ObdMqttConsumer : IDisposable
     private readonly ObdIngestionService _ingestionService;
     private readonly ILogger<ObdMqttConsumer> _logger;
     private readonly MqttOptions _options;
+    private readonly FuelServiceConfig _config;
 
     public ObdMqttConsumer(
         ObdIngestionService ingestionService,
         ILogger<ObdMqttConsumer> logger,
-        MqttOptions options)
+        MqttOptions options,
+        FuelServiceConfig config)
     {
         _ingestionService = ingestionService;
         _logger = logger;
         _options = options;
+        _config = config;
         _mqttClient = new MqttFactory().CreateMqttClient();
         _mqttClient.ApplicationMessageReceivedAsync += OnMessageAsync;
     }
@@ -58,7 +61,7 @@ public sealed class ObdMqttConsumer : IDisposable
             var json = JsonSerializer.Deserialize<ObdMqttPayload>(payload);
             if (json is null) return;
 
-            var config = FuelServiceConfigDefaults.Default;
+            var config = _config;
             var cmd = new IngestObdReadingCommand(
                ReadingId: json.ReadingId,
                TenantVehicleId: vehicleId,

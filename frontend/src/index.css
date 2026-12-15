@@ -1,0 +1,57 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource/ibm-plex-sans-arabic/400.css";
+@import "@fontsource/ibm-plex-sans-arabic/500.css";
+@import "@fontsource/ibm-plex-sans-arabic/600.css";
+@import "@fontsource/ibm-plex-sans-arabic/700.css";
+@import "leaflet/dist/leaflet.css";
+
+/* MeelTech brand palette:
+   45% Ink   #141517 (text, logo, controls)
+   30% White #FFFFFF (cards, surfaces)
+   12% Mist  #EEF0F3 (canvas background)
+    8% Slate #6B7280 (secondary text)
+    5% Lane  #5ED3D1 (brand accent: active states, live telemetry, road highlights)
+   Minimal semantic danger/warning reserved strictly for urgent operational alerts. */
+@theme {
+  --font-sans: "Inter Variable", "IBM Plex Sans Arabic", sans-serif;
+  --font-mono: "Inter Variable", "IBM Plex Sans Arabic", sans-serif;
+
+  --color-canvas: #EEF0F3;
+  --color-card: #FFFFFF;
+  --color-ink: #141517;
+  --color-ink-2: #6B7280;
+  --color-ink-3: #9AA1AC;
+  --color-line: #E3E6EB;
+  --color-chart-2: #D5DCE4;
+  --color-mint: #5ED3D1;
+  --color-mint-soft: #E5F8F7;
+  --color-mint-ink: #0F5E5C;
+
+  --color-ok: #5ED3D1;
+  --color-ok-soft: #E5F8F7;
+  --color-warn: #C27803;
+  --color-warn-soft: #FDF5E6;
+  --color-danger: #D9383A;
+  --color-danger-soft: #FDEEEE;
+  --color-parked: #9AA1AC;
+  --color-parked-soft: #EEF0F3;
+
+  --radius-card: 18px;
+}
+
+html, body, #root { height: 100%; }
+body {
+  @apply bg-canvas text-ink antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+[dir="rtl"] body { font-family: "IBM Plex Sans Arabic", "Inter Variable", sans-serif; }
+
+.num { font-variant-numeric: tabular-nums; }
+
+/* Small uppercase label used across the app */
+.eyebrow { font-family: var(--font-sans); font-size: 10.5px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--color-ink-2); }
+
+.leaflet-control-attribution { font-size: 9px; background: rgba(255,255,255,.75) !important; }
+.vehicle-marker { background: none; border: 0; }
+.leaflet-container { font-family: inherit; background: #EEF0F3; }

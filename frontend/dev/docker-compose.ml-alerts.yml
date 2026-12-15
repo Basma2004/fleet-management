@@ -1,0 +1,13 @@
+# Demo override, kept OUTSIDE the backend repo. Used by `npm run backend*` and start-backend.cmd:
+#
+#   docker compose -f ../fleet-management/deploy/docker-compose.yml \
+#     -f ../fleet-management/deploy/docker-compose.override.yml -f dev/docker-compose.ml-alerts.yml up -d
+#
+# Turns the ML sidecar's shadow mode off (the backend's default is shadow mode), so iforest_v1
+# alerts are stored next to rule-v1 alerts. Needs the local Fuel service fixes in ../fleet-management
+# (see dev/BACKEND.md, "Backend bugs"): with them the service reads Ml__WriteAlerts from configuration.
+services:
+  fuel-service:
+    environment:
+      - Ml__Enabled=true
+      - Ml__WriteAlerts=true

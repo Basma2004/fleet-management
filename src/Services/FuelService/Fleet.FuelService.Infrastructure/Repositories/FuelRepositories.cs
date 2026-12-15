@@ -1,4 +1,5 @@
 using Fleet.FuelService.Domain.Entities;
+using Fleet.FuelService.Domain.Enums;
 using Fleet.FuelService.Domain.Repositories;
 using Fleet.FuelService.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -59,12 +60,15 @@ public sealed class FuelAlertRepository : IFuelAlertRepository
             .ToListAsync(ct);
 
     public async Task<FuelAlert?> GetLatestCooldownAlertAsync(Guid tenantVehicleId, string alertType, string modelVersion, DateTimeOffset since, CancellationToken ct = default)
-        => await _db.FuelAlerts
-            .Where(a => a.TenantVehicleId == tenantVehicleId
-                && a.ModelVersion == modelVersion
-                && a.DetectedAt >= since)
-            .OrderByDescending(a => a.DetectedAt)
-            .FirstOrDefaultAsync(ct);
+    {
+        // The cooldown is per vehicle + alert type + model: an unrelated alert type must not suppress this one.
+        var query = _db.FuelAlerts.Where(a => a.TenantVehicleId == tenantVehicleId
+            && a.ModelVersion == modelVersion
+            && a.DetectedAt >= since);
+        if (Enum.TryParse<AlertType>(alertType, out var type))
+            query = query.Where(a => a.AlertType == type);
+        return await query.OrderByDescending(a => a.DetectedAt).FirstOrDefaultAsync(ct);
+    }
 
     public async Task SaveChangesAsync(CancellationToken ct = default)
         => await _db.SaveChangesAsync(ct);
