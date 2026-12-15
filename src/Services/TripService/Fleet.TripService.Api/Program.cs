@@ -6,6 +6,7 @@ using Fleet.TripService.Application;
 using Fleet.TripService.Infrastructure;
 using Fleet.TripService.Infrastructure.Messaging;
 using Fleet.TripService.Infrastructure.Persistence;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 

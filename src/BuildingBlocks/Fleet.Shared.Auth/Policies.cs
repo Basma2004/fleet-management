@@ -6,7 +6,9 @@ namespace Fleet.Shared.Auth;
 public static class Roles
 {
     public const string SystemAdmin = "SystemAdmin";
+    public const string CompanyAdmin = "CompanyAdmin";
     public const string FleetManager = "FleetManager";
+    public const string MaintenanceManager = "MaintenanceManager";
     public const string Dispatcher = "Dispatcher";
     public const string MaintenancePlanner = "MaintenancePlanner";
     public const string ComplianceOfficer = "ComplianceOfficer";
@@ -19,6 +21,7 @@ public static class Roles
 public static class Policies
 {
     public const string RequireSystemAdmin = "RequireSystemAdmin";
+    public const string RequireCompanyAdmin = "RequireCompanyAdmin";
     public const string RequireFleetManager = "RequireFleetManager";
     public const string RequireDispatcher = "RequireDispatcher";
     public const string RequireMaintenancePlanner = "RequireMaintenancePlanner";

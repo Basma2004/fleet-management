@@ -1,4 +1,32 @@
 services:
+  auth-service:
+    build:
+      context: ../
+      dockerfile: src/Services/AuthService/Fleet.AuthService.Api/Dockerfile
+    container_name: fleet-auth-service
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - "127.0.0.1:5106:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=fleet_auth;Username=${POSTGRES_USER:-fleet};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      - InternalApi__ApiKey=${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
+      - Jwt__Authority=${JWT_AUTHORITY:-}
+      - Jwt__Issuer=${JWT_ISSUER:-https://auth.fleet.local}
+      - Jwt__Audience=${JWT_AUDIENCE:-fleet-api}
+      - Jwt__SigningKey=${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
+      - AuthSeed__DefaultPassword=${AUTH_SEED_DEFAULT_PASSWORD:-MeelTech!2026}
+      - Cors__AllowedOrigins__0=${CORS_ALLOWED_ORIGIN_0:-http://localhost:5173}
+      - Cors__AllowedOrigins__1=${CORS_ALLOWED_ORIGIN_1:-http://localhost:3000}
+    networks:
+      - fleet-internal
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   vehicle-service:
     build:
       context: ../
@@ -21,7 +49,8 @@ services:
       - Jwt__Issuer=${JWT_ISSUER:-https://auth.fleet.local}
       - Jwt__Audience=${JWT_AUDIENCE:-fleet-api}
       - Jwt__SigningKey=${JWT_SIGNING_KEY:-}
-      - Cors__AllowedOrigins__0=${CORS_ALLOWED_ORIGIN_0:-http://localhost:3000}
+      - Cors__AllowedOrigins__0=${CORS_ALLOWED_ORIGIN_0:-http://localhost:5173}
+      - Cors__AllowedOrigins__1=${CORS_ALLOWED_ORIGIN_1:-http://localhost:3000}
     networks:
       - fleet-internal
     depends_on:
@@ -52,7 +81,8 @@ services:
       - Jwt__Issuer=${JWT_ISSUER:-https://auth.fleet.local}
       - Jwt__Audience=${JWT_AUDIENCE:-fleet-api}
       - Jwt__SigningKey=${JWT_SIGNING_KEY:-}
-      - Cors__AllowedOrigins__0=${CORS_ALLOWED_ORIGIN_0:-http://localhost:3000}
+      - Cors__AllowedOrigins__0=${CORS_ALLOWED_ORIGIN_0:-http://localhost:5173}
+      - Cors__AllowedOrigins__1=${CORS_ALLOWED_ORIGIN_1:-http://localhost:3000}
     networks:
       - fleet-internal
     depends_on:
@@ -88,7 +118,8 @@ services:
       - Jwt__Issuer=${JWT_ISSUER:-https://auth.fleet.local}
       - Jwt__Audience=${JWT_AUDIENCE:-fleet-api}
       - Jwt__SigningKey=${JWT_SIGNING_KEY:-}
-      - Cors__AllowedOrigins__0=${CORS_ALLOWED_ORIGIN_0:-http://localhost:3000}
+      - Cors__AllowedOrigins__0=${CORS_ALLOWED_ORIGIN_0:-http://localhost:5173}
+      - Cors__AllowedOrigins__1=${CORS_ALLOWED_ORIGIN_1:-http://localhost:3000}
     networks:
       - fleet-internal
     depends_on:
@@ -124,7 +155,8 @@ services:
       - Jwt__Issuer=${JWT_ISSUER:-https://auth.fleet.local}
       - Jwt__Audience=${JWT_AUDIENCE:-fleet-api}
       - Jwt__SigningKey=${JWT_SIGNING_KEY:-}
-      - Cors__AllowedOrigins__0=${CORS_ALLOWED_ORIGIN_0:-http://localhost:3000}
+      - Cors__AllowedOrigins__0=${CORS_ALLOWED_ORIGIN_0:-http://localhost:5173}
+      - Cors__AllowedOrigins__1=${CORS_ALLOWED_ORIGIN_1:-http://localhost:3000}
       - TripLifecycle__MovementSpeedThresholdKph=5.0
       - TripLifecycle__ArrivalRadiusMeters=250
       - TripLifecycle__AutoTripIdleCompleteMinutes=15
@@ -198,7 +230,8 @@ services:
       - Jwt__Issuer=${JWT_ISSUER:-https://auth.fleet.local}
       - Jwt__Audience=${JWT_AUDIENCE:-fleet-api}
       - Jwt__SigningKey=${JWT_SIGNING_KEY:-}
-      - Cors__AllowedOrigins__0=${CORS_ALLOWED_ORIGIN_0:-http://localhost:3000}
+      - Cors__AllowedOrigins__0=${CORS_ALLOWED_ORIGIN_0:-http://localhost:5173}
+      - Cors__AllowedOrigins__1=${CORS_ALLOWED_ORIGIN_1:-http://localhost:3000}
     networks:
       - fleet-internal
     depends_on:

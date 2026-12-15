@@ -80,7 +80,7 @@ public class FuelSecurityTests : IClassFixture<FuelApiFactory>
         var ingestResp = await clientA.PostAsJsonAsync("/api/v1/obd/readings", new[] { ingestRequest });
         ingestResp.StatusCode.Should().Be(HttpStatusCode.MultiStatus);
         var body = await ingestResp.Content.ReadFromJsonAsync<Fleet.FuelService.Api.Controllers.BatchIngestionResponse>();
-        var alertId = body!.Results[0].AlertIds.First();
+        var alertId = body!.Results[0].AlertIds[0];
 
         // Tenant B cannot update status of Tenant A's alert
         var patchStatus = await clientB.PatchAsJsonAsync(

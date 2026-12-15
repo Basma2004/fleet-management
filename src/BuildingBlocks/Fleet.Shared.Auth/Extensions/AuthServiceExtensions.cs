@@ -26,6 +26,7 @@ public static class AuthServiceExtensions
 {
     public const string CorsPolicyName = "FleetCors";
     public const string WriteRateLimitPolicy = "writes";
+    public const string AuthRateLimitPolicy = "auth";
 
     private static readonly string[] AsymmetricAlgorithms =
     [
@@ -188,22 +189,26 @@ public static class AuthServiceExtensions
                 .RequireAuthenticatedUser()
                 .AddRequirements(new TenantRequirement())
                 .RequireRole(Roles.SystemAdmin))
+            .AddPolicy(Policies.RequireCompanyAdmin, p => p
+                .RequireAuthenticatedUser()
+                .AddRequirements(new TenantRequirement())
+                .RequireRole(Roles.CompanyAdmin, Roles.SystemAdmin))
             .AddPolicy(Policies.RequireFleetManager, p => p
                 .RequireAuthenticatedUser()
                 .AddRequirements(new TenantRequirement())
-                .RequireRole(Roles.FleetManager, Roles.SystemAdmin))
+                .RequireRole(Roles.FleetManager, Roles.CompanyAdmin, Roles.SystemAdmin))
             .AddPolicy(Policies.RequireDispatcher, p => p
                 .RequireAuthenticatedUser()
                 .AddRequirements(new TenantRequirement())
-                .RequireRole(Roles.Dispatcher, Roles.FleetManager, Roles.SystemAdmin))
+                .RequireRole(Roles.Dispatcher, Roles.FleetManager, Roles.CompanyAdmin, Roles.SystemAdmin))
             .AddPolicy(Policies.RequireMaintenancePlanner, p => p
                 .RequireAuthenticatedUser()
                 .AddRequirements(new TenantRequirement())
-                .RequireRole(Roles.MaintenancePlanner, Roles.FleetManager, Roles.SystemAdmin))
+                .RequireRole(Roles.MaintenancePlanner, Roles.MaintenanceManager, Roles.FleetManager, Roles.CompanyAdmin, Roles.SystemAdmin))
             .AddPolicy(Policies.RequireComplianceOfficer, p => p
                 .RequireAuthenticatedUser()
                 .AddRequirements(new TenantRequirement())
-                .RequireRole(Roles.ComplianceOfficer, Roles.FleetManager, Roles.SystemAdmin))
+                .RequireRole(Roles.ComplianceOfficer, Roles.FleetManager, Roles.CompanyAdmin, Roles.SystemAdmin))
             .AddPolicy(Policies.RequireFleetAccess, p => p
                 .RequireAuthenticatedUser()
                 .AddRequirements(new TenantRequirement())
@@ -211,8 +216,10 @@ public static class AuthServiceExtensions
                     Roles.Driver,
                     Roles.Dispatcher,
                     Roles.MaintenancePlanner,
+                    Roles.MaintenanceManager,
                     Roles.ComplianceOfficer,
                     Roles.FleetManager,
+                    Roles.CompanyAdmin,
                     Roles.SystemAdmin));
 
         return services;
@@ -256,6 +263,7 @@ public static class AuthServiceExtensions
         var section = configuration.GetSection("RateLimiting");
         var permitPerMinute = section.GetValue("PermitLimitPerMinute", 120);
         var writePermitPerMinute = section.GetValue("WritePermitLimitPerMinute", 30);
+        var authPermitPerMinute = section.GetValue("AuthPermitLimitPerMinute", 15);
 
         services.AddRateLimiter(options =>
         {
@@ -279,6 +287,15 @@ public static class AuthServiceExtensions
                 RateLimitPartition.GetFixedWindowLimiter(GetClientKey(ctx), _ => new FixedWindowRateLimiterOptions
                 {
                     PermitLimit = writePermitPerMinute,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                }));
+
+            options.AddPolicy(AuthRateLimitPolicy, ctx =>
+                RateLimitPartition.GetFixedWindowLimiter($"ip:{ctx.Connection.RemoteIpAddress}", _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = authPermitPerMinute,
                     Window = TimeSpan.FromMinutes(1),
                     QueueLimit = 0,
                     AutoReplenishment = true
