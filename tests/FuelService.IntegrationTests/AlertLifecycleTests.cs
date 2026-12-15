@@ -11,8 +11,7 @@ public class AlertLifecycleTests : IClassFixture<FuelApiFactory>
 
     public AlertLifecycleTests(FuelApiFactory factory)
     {
-        _client = factory.CreateClient();
-        _client.DefaultRequestHeaders.Add("X-Tenant-ID", Guid.NewGuid().ToString());
+        _client = factory.CreateAuthenticatedClient(Guid.NewGuid());
     }
 
     private async Task<int> CreateAlertViaIngestion(int readingId)

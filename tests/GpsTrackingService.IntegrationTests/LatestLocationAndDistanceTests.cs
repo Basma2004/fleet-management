@@ -32,6 +32,36 @@ public class LatestLocationAndDistanceTests
     }
 
     [Fact]
+    public async Task PublicLocationEndpoint_WithoutJwt_Returns401()
+    {
+        var client = _factory.CreateClient();
+        var response = await client.GetAsync($"/api/v1/vehicles/{Guid.NewGuid()}/location");
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task CrossTenantLocationQuery_Returns404()
+    {
+        var tenantA = Guid.NewGuid();
+        var tenantB = Guid.NewGuid();
+        var vehicleId = Guid.NewGuid();
+        var clientA = _factory.CreateTenantClient(tenantA);
+        var clientB = _factory.CreateTenantClient(tenantB);
+
+        await _factory.PublishGpsPingAsync(tenantA, new GpsPingMessage(
+            Guid.NewGuid(), vehicleId.ToString(), DateTimeOffset.UtcNow, 40.7100, -74.0060, 40f, 0f, true, 1000.0f));
+
+        await GpsApiFactory.WaitUntilAsync(async () =>
+        {
+            var r = await clientA.GetAsync($"/api/v1/vehicles/{vehicleId}/location");
+            return r.StatusCode == HttpStatusCode.OK;
+        });
+
+        var crossTenantResponse = await clientB.GetAsync($"/api/v1/vehicles/{vehicleId}/location");
+        crossTenantResponse.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task ThreePingsWithOdometer_ReturnsLatestLocation_AndOdometerDistance()
     {
         var tenantId = Guid.NewGuid();

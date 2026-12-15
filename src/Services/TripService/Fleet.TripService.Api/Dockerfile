@@ -21,11 +21,12 @@ RUN dotnet restore src/Services/TripService/Fleet.TripService.Api/Fleet.TripServ
 COPY src/ ./src/
 RUN dotnet publish src/Services/TripService/Fleet.TripService.Api/Fleet.TripService.Api.csproj -c Release -o /app/publish --no-restore
 
-# Runtime Stage
+# Runtime Stage (Non-root ASP.NET 9 container)
 FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS runtime
 WORKDIR /app
 EXPOSE 8080
 ENV ASPNETCORE_URLS=http://+:8080
 
-COPY --from=build /app/publish .
+COPY --from=build --chown=$APP_UID:$APP_UID /app/publish .
+USER $APP_UID
 ENTRYPOINT ["dotnet", "Fleet.TripService.Api.dll"]

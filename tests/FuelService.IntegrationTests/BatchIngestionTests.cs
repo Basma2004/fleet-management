@@ -15,8 +15,7 @@ public class BatchIngestionTests : IClassFixture<FuelApiFactory>
     public BatchIngestionTests(FuelApiFactory factory)
     {
         _factory = factory;
-        _client = factory.CreateClient();
-        _client.DefaultRequestHeaders.Add("X-Tenant-ID", Guid.NewGuid().ToString());
+        _client = factory.CreateAuthenticatedClient(Guid.NewGuid());
     }
 
     private static IngestObdReadingRequest MakeRequest(int readingId)

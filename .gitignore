@@ -5,6 +5,13 @@
 
 # dotenv files
 .env
+.env.*
+!.env.example
+
+# Mosquitto credentials and TLS private keys
+deploy/infrastructure/mosquitto/passwd
+deploy/infrastructure/mosquitto/certs/*.key
+deploy/infrastructure/mosquitto/certs/*.pem
 
 # User-specific files
 *.rsuser

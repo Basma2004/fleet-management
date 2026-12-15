@@ -10,6 +10,7 @@
    Run after `npm run seed`:  npm run simulate   (Ctrl+C to stop) */
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
+import { getAuthToken, mqttAuthArgs } from './auth.mjs'
 import { distanceAlong, measure, pointAt, roadRoute } from './osrm.mjs'
 
 const TENANT = process.env.TENANT_ID || '11111111-1111-1111-1111-111111111111'
@@ -19,8 +20,9 @@ const PORT = { vehicle: 5101, gps: 5103, trip: 5104, fuel: 5105 }
 const TICK_MS = 3000, OBD_EVERY = 20, HEARTBEAT_EVERY = 10 // ticks
 
 async function call(service, path, init = {}) {
+  const token = await getAuthToken()
   const res = await fetch(`http://${HOST}:${PORT[service]}${path}`, {
-    ...init, headers: { 'Content-Type': 'application/json', 'X-Tenant-ID': TENANT },
+    ...init, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
   })
   if (!res.ok && res.status !== 207) throw new Error(`${service}${path} → ${res.status}`)
   const t = await res.text(); return t ? JSON.parse(t) : undefined
@@ -30,10 +32,11 @@ const items = r => (Array.isArray(r) ? r : r?.items ?? [])
 /** Publishes many GPS pings with ONE docker exec (a shell script of mosquitto_pub lines). */
 function publishAll(pings) {
   if (!pings.length) return
+  const authFlags = mqttAuthArgs().map(a => `'${a.replace(/'/g, "'\\''")}'`).join(' ')
   const script = pings.map(({ vehicleId, ...p }) => {
     const msg = JSON.stringify({ messageId: randomUUID(), vehicleId, timestamp: new Date().toISOString(),
       lat: +p.lat.toFixed(6), lon: +p.lon.toFixed(6), speedKph: p.speed, heading: Math.round(p.heading), ignition: p.ignition, odometerKm: +p.odo.toFixed(1) })
-    return `mosquitto_pub -h localhost -p 1883 -q 1 -t 'fleet/${TENANT}/vehicle/${vehicleId}/gps' -m '${msg}'`
+    return `mosquitto_pub -h localhost -p 1883 ${authFlags} -q 1 -t 'fleet/${TENANT}/vehicle/${vehicleId}/gps' -m '${msg}'`
   }).join('\n') + '\n'
   execFileSync('docker', ['exec', '-i', 'fleet-mosquitto', 'sh'], { input: script })
 }

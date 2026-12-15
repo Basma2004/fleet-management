@@ -8,16 +8,20 @@
 
    Note: the backend has a 4-hour cooldown per vehicle + alert type + model. If you trigger the same
    truck twice within 4 h, the second time no new alert is created; use another plate. */
-const TENANT = process.env.TENANT_ID || '11111111-1111-1111-1111-111111111111'
+import { getAuthToken } from './auth.mjs'
+
 const HOST = process.env.HOST || 'localhost'
 const args = process.argv.slice(2)
 // plate may arrive as one argument ("RBN 6602") or two (RBN 6602) depending on the shell
 const askedPlate = args.filter(a => !a.startsWith('--')).join(' ').trim()
 const withConsumption = args.includes('--consumption')
-const H = { 'Content-Type': 'application/json', 'X-Tenant-ID': TENANT }
 
 async function call(port, path, init = {}) {
-  const res = await fetch(`http://${HOST}:${port}${path}`, { ...init, headers: H })
+  const token = await getAuthToken()
+  const res = await fetch(`http://${HOST}:${port}${path}`, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+  })
   const text = await res.text()
   if (!res.ok && res.status !== 207) throw new Error(`${path} → ${res.status} ${text.slice(0, 200)}`)
   return text ? JSON.parse(text) : undefined

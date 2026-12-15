@@ -8,6 +8,7 @@
    Env:    TENANT_ID (default 11111111-1111-1111-1111-111111111111), HOST (default localhost) */
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
+import { getAuthToken, mqttAuthArgs } from './auth.mjs'
 import { measure, pointAt, roadRoute } from './osrm.mjs'
 
 const TENANT = process.env.TENANT_ID || '11111111-1111-1111-1111-111111111111'
@@ -17,9 +18,10 @@ const CAIRO = { lat: 30.0444, lng: 31.2357 }
 
 /* ---------- http ---------- */
 async function call(service, path, { method = 'GET', body } = {}) {
+  const token = await getAuthToken()
   const res = await fetch(`http://${HOST}:${PORT[service]}${path}`, {
     method,
-    headers: { 'Content-Type': 'application/json', 'X-Tenant-ID': TENANT },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const text = await res.text()
@@ -105,7 +107,7 @@ function publishGps(vehicleId, pings) {
     messageId: randomUUID(), vehicleId, timestamp: p.ts, lat: +p.lat.toFixed(6), lon: +p.lon.toFixed(6),
     speedKph: p.speed, heading: p.heading ?? 0, ignition: p.ignition, odometerKm: p.odo,
   })).join('\n') + '\n'
-  execFileSync('docker', ['exec', '-i', 'fleet-mosquitto', 'mosquitto_pub', '-h', 'localhost', '-p', '1883', '-q', '1', '-t', topic, '-l'], { input: lines })
+  execFileSync('docker', ['exec', '-i', 'fleet-mosquitto', 'mosquitto_pub', '-h', 'localhost', '-p', '1883', ...mqttAuthArgs(), '-q', '1', '-t', topic, '-l'], { input: lines })
 }
 
 

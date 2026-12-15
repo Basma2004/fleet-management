@@ -12,12 +12,12 @@ import { useI18n } from '../../lib/i18n'
 import { useSourceHighlight } from '../Provenance'
 
 const PARTS = [
+  { key: 'auth', label: 'Auth & Security', port: 5106 },
   { key: 'vehicle', label: 'Vehicle service', port: 5101 },
   { key: 'driver', label: 'Driver service', port: 5102 },
   { key: 'gps', label: 'GPS tracking (MQTT)', port: 5103 },
   { key: 'trip', label: 'Trip service', port: 5104 },
   { key: 'fuel', label: 'Fuel & OBD (AI alerts)', port: 5105 },
-  { key: 'ml', label: 'AI model (iforest_v1)', port: 8001 },
 ] as const
 type Check = { state: 'up' | 'down' | 'checking'; ms?: number }
 
