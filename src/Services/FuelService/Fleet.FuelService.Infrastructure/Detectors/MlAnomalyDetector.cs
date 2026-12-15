@@ -122,6 +122,7 @@ public sealed class MlAnomalyDetector : IAnomalyDetector
 public class MlOptions
 {
     public bool Enabled { get; set; } = true;
-    public bool WriteAlerts { get; set; } // Shadow mode default (false)    public string SidecarUrl { get; set; } = "http://localhost:8001";
+    public bool WriteAlerts { get; set; } // Shadow mode default (false)
+    public string SidecarUrl { get; set; } = "http://localhost:8001";
     public int TimeoutMs { get; set; } = 500;
 }

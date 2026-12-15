@@ -13,6 +13,7 @@ using Fleet.FuelService.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 
 namespace Fleet.FuelService.Infrastructure;
@@ -39,6 +40,13 @@ public static class DependencyInjection
         // ML options
         services.Configure<MlOptions>(configuration.GetSection("Ml"));
         services.Configure<MqttOptions>(configuration.GetSection("Mqtt"));
+
+        // Ingestion config: defaults, with the ML switches taken from the "Ml" section (Ml__Enabled, Ml__WriteAlerts)
+        services.AddSingleton(sp =>
+        {
+            var ml = sp.GetRequiredService<IOptions<MlOptions>>().Value;
+            return FuelServiceConfigDefaults.Default with { MlEnabled = ml.Enabled, MlWriteAlerts = ml.WriteAlerts };
+        });
 
         // Rule-based detector (always registered)
         services.AddScoped<IAnomalyDetector, RuleBasedAnomalyDetector>();

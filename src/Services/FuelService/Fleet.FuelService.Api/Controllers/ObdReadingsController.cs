@@ -9,8 +9,13 @@ namespace Fleet.FuelService.Api.Controllers;
 public class ObdReadingsController : ControllerBase
 {
     private readonly ObdIngestionService _ingestion;
+    private readonly FuelServiceConfig _config;
 
-    public ObdReadingsController(ObdIngestionService ingestion) => _ingestion = ingestion;
+    public ObdReadingsController(ObdIngestionService ingestion, FuelServiceConfig config)
+    {
+        _ingestion = ingestion;
+        _config = config;
+    }
 
     /// <summary>Batch ingest OBD readings. Returns 207 Multi-Status.</summary>
     [HttpPost("readings")]
@@ -27,7 +32,7 @@ public class ObdReadingsController : ControllerBase
         if (!Guid.TryParse(Request.Headers["X-Tenant-ID"].FirstOrDefault(), out var tenantId))
             tenantId = Guid.Empty;
 
-        var config = FuelServiceConfigDefaults.Default;
+        var config = _config;
         var results = new List<IngestionItemResult>();
 
         foreach (var req in requests)

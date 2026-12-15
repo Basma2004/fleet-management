@@ -1,5 +1,5 @@
 # Build Stage
-FROM python:3.12-slim
+FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
 WORKDIR /app
 
 COPY Directory.Build.props ./
