@@ -14,8 +14,7 @@ public static class Roles
 }
 
 /// <summary>
-/// Predefined authorization policy names.
-/// Used in [Authorize(Policy = Policies.RequireFleetManager)] attributes.
+/// Predefined authorization policy names used in [Authorize(Policy = ...)] attributes.
 /// </summary>
 public static class Policies
 {
@@ -24,4 +23,5 @@ public static class Policies
     public const string RequireDispatcher = "RequireDispatcher";
     public const string RequireMaintenancePlanner = "RequireMaintenancePlanner";
     public const string RequireComplianceOfficer = "RequireComplianceOfficer";
+    public const string RequireFleetAccess = "RequireFleetAccess";
 }

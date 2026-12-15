@@ -1,61 +1,82 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Fleet.DriverService.Api.Filters;
 using Fleet.DriverService.Application.DTOs;
 using Fleet.DriverService.Application.Services;
-using Fleet.Shared.Auth;
+using Fleet.Shared.Auth.Extensions;
+using Fleet.Shared.Auth.Filters;
 
 namespace Fleet.DriverService.Api.Controllers;
 
 /// <summary>
 /// Internal service-to-service endpoints (not exposed through the public API gateway).
-/// Consumed by Trip Service in Phase 5 during driver assignment.
+/// Authenticated via X-Internal-Api-Key rather than user JWTs.
 /// </summary>
 [ApiController]
 [Route("api/internal/drivers")]
 [Produces("application/json")]
+[AllowAnonymous]
 [InternalApiKey]
 public class InternalDriversController : ControllerBase
 {
     private readonly IDriverAppService _driverService;
-    private readonly ICurrentUser _currentUser;
 
-    public InternalDriversController(
-        IDriverAppService driverService,
-        ICurrentUser currentUser)
+    public InternalDriversController(IDriverAppService driverService)
     {
         _driverService = driverService;
-        _currentUser = currentUser;
     }
 
-    private Guid TenantId
-    {
-        get
-        {
-            if (Guid.TryParse(_currentUser.TenantId, out var id))
-                return id;
-
-            if (Request.Headers.TryGetValue("X-Tenant-ID", out var headerVal) &&
-                Guid.TryParse(headerVal.FirstOrDefault(), out var headerId))
-                return headerId;
-
-            return Guid.Parse("11111111-1111-1111-1111-111111111111");
-        }
-    }
-
-    // Internal availability check for Trip Service (Phase 5)
+    // Internal availability check for Trip Service
     [HttpGet("{id:guid}/availability")]
     [ProducesResponseType(typeof(DriverAvailabilityCheckResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> CheckAvailability(Guid id, CancellationToken ct)
     {
-        var result = await _driverService.CheckAvailabilityAsync(id, TenantId, ct);
+        var tenantId = HttpContext.ResolveInternalTenantId();
+        var result = await _driverService.CheckAvailabilityAsync(id, tenantId, ct);
         if (!result.IsSuccess)
         {
             return NotFound(new ProblemDetails
             {
                 Status = StatusCodes.Status404NotFound,
                 Title = "Resource Not Found",
+                Detail = result.Error,
+                Instance = HttpContext.Request.Path
+            });
+        }
+
+        return Ok(result.Value);
+    }
+
+    // Internal available drivers query for Trip Service driver suggestions
+    [HttpGet("available")]
+    [ProducesResponseType(typeof(IReadOnlyList<AvailableDriverResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetAvailable(
+        [FromQuery] DateTimeOffset? from,
+        [FromQuery] DateTimeOffset? to,
+        CancellationToken ct = default)
+    {
+        if (!from.HasValue || !to.HasValue)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Bad Request / Validation Failure",
+                Detail = "Query parameters 'from' and 'to' (ISO 8601 timestamps) are required.",
+                Instance = HttpContext.Request.Path
+            });
+        }
+
+        var tenantId = HttpContext.ResolveInternalTenantId();
+        var result = await _driverService.GetAvailableAsync(tenantId, from.Value, to.Value, ct);
+        if (!result.IsSuccess)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Bad Request / Validation Failure",
                 Detail = result.Error,
                 Instance = HttpContext.Request.Path
             });

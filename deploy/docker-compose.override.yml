@@ -4,14 +4,26 @@ services:
       context: ../
       dockerfile: src/Services/VehicleService/Fleet.VehicleService.Api/Dockerfile
     container_name: fleet-vehicle-service
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     ports:
-      - "5101:8080"
+      - "127.0.0.1:5101:8080"
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
-      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=fleet_vehicle;Username=fleet;Password=fleet_dev_pwd
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=fleet_vehicle;Username=${POSTGRES_USER:-fleet};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       - RabbitMQ__Host=rabbitmq
-      - RabbitMQ__Username=fleet
-      - RabbitMQ__Password=fleet_dev_pwd
+      - RabbitMQ__Username=${RABBITMQ_USER:-fleet}
+      - RabbitMQ__Password=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+      - InternalApi__ApiKey=${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
+      - Jwt__Authority=${JWT_AUTHORITY:-}
+      - Jwt__Issuer=${JWT_ISSUER:-https://auth.fleet.local}
+      - Jwt__Audience=${JWT_AUDIENCE:-fleet-api}
+      - Jwt__SigningKey=${JWT_SIGNING_KEY:-}
+      - Cors__AllowedOrigins__0=${CORS_ALLOWED_ORIGIN_0:-http://localhost:3000}
+    networks:
+      - fleet-internal
     depends_on:
       postgres:
         condition: service_healthy
@@ -23,15 +35,26 @@ services:
       context: ../
       dockerfile: src/Services/DriverService/Fleet.DriverService.Api/Dockerfile
     container_name: fleet-driver-service
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     ports:
-      - "5102:8080"
+      - "127.0.0.1:5102:8080"
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
-      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=fleet_driver;Username=fleet;Password=fleet_dev_pwd
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=fleet_driver;Username=${POSTGRES_USER:-fleet};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       - RabbitMQ__Host=rabbitmq
-      - RabbitMQ__Username=fleet
-      - RabbitMQ__Password=fleet_dev_pwd
-      - InternalApi__ApiKey=fleet-internal-dev-key
+      - RabbitMQ__Username=${RABBITMQ_USER:-fleet}
+      - RabbitMQ__Password=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
+      - InternalApi__ApiKey=${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
+      - Jwt__Authority=${JWT_AUTHORITY:-}
+      - Jwt__Issuer=${JWT_ISSUER:-https://auth.fleet.local}
+      - Jwt__Audience=${JWT_AUDIENCE:-fleet-api}
+      - Jwt__SigningKey=${JWT_SIGNING_KEY:-}
+      - Cors__AllowedOrigins__0=${CORS_ALLOWED_ORIGIN_0:-http://localhost:3000}
+    networks:
+      - fleet-internal
     depends_on:
       postgres:
         condition: service_healthy
@@ -43,17 +66,31 @@ services:
       context: ../
       dockerfile: src/Services/GpsTrackingService/Fleet.GpsTrackingService.Api/Dockerfile
     container_name: fleet-gps-tracking-service
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     ports:
-      - "5103:8080"
+      - "127.0.0.1:5103:8080"
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
-      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=fleet_gps;Username=fleet;Password=fleet_dev_pwd
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=fleet_gps;Username=${POSTGRES_USER:-fleet};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       - RabbitMQ__Host=rabbitmq
-      - RabbitMQ__Username=fleet
-      - RabbitMQ__Password=fleet_dev_pwd
+      - RabbitMQ__Username=${RABBITMQ_USER:-fleet}
+      - RabbitMQ__Password=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
       - Mqtt__Host=mosquitto
       - Mqtt__Port=1883
-      - InternalApi__ApiKey=fleet-internal-dev-key
+      - Mqtt__Username=${MQTT_USERNAME:-}
+      - Mqtt__Password=${MQTT_PASSWORD:-}
+      - Mqtt__UseTls=${MQTT_USE_TLS:-false}
+      - InternalApi__ApiKey=${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
+      - Jwt__Authority=${JWT_AUTHORITY:-}
+      - Jwt__Issuer=${JWT_ISSUER:-https://auth.fleet.local}
+      - Jwt__Audience=${JWT_AUDIENCE:-fleet-api}
+      - Jwt__SigningKey=${JWT_SIGNING_KEY:-}
+      - Cors__AllowedOrigins__0=${CORS_ALLOWED_ORIGIN_0:-http://localhost:3000}
+    networks:
+      - fleet-internal
     depends_on:
       postgres:
         condition: service_healthy
@@ -67,21 +104,32 @@ services:
       context: ../
       dockerfile: src/Services/TripService/Fleet.TripService.Api/Dockerfile
     container_name: fleet-trip-service
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     ports:
-      - "5104:8080"
+      - "127.0.0.1:5104:8080"
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
-      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=fleet_trip;Username=fleet;Password=fleet_dev_pwd
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=fleet_trip;Username=${POSTGRES_USER:-fleet};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       - RabbitMQ__Host=rabbitmq
-      - RabbitMQ__Username=fleet
-      - RabbitMQ__Password=fleet_dev_pwd
+      - RabbitMQ__Username=${RABBITMQ_USER:-fleet}
+      - RabbitMQ__Password=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
       - ServiceUrls__DriverService=http://driver-service:8080
       - ServiceUrls__GpsService=http://gps-tracking-service:8080
       - ServiceUrls__VehicleService=http://vehicle-service:8080
-      - InternalApi__ApiKey=fleet-internal-dev-key
+      - InternalApi__ApiKey=${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
+      - Jwt__Authority=${JWT_AUTHORITY:-}
+      - Jwt__Issuer=${JWT_ISSUER:-https://auth.fleet.local}
+      - Jwt__Audience=${JWT_AUDIENCE:-fleet-api}
+      - Jwt__SigningKey=${JWT_SIGNING_KEY:-}
+      - Cors__AllowedOrigins__0=${CORS_ALLOWED_ORIGIN_0:-http://localhost:3000}
       - TripLifecycle__MovementSpeedThresholdKph=5.0
       - TripLifecycle__ArrivalRadiusMeters=250
       - TripLifecycle__AutoTripIdleCompleteMinutes=15
+    networks:
+      - fleet-internal
     depends_on:
       postgres:
         condition: service_healthy
@@ -99,8 +147,21 @@ services:
       context: ../src/Services/FuelMlSidecar
       dockerfile: Dockerfile
     container_name: fleet-fuel-ml-sidecar
-    ports:
-      - "8001:8001"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    # Not exposed on host ports — reachable only by fuel-service on fleet-internal
+    expose:
+      - "8001"
+    environment:
+      - INTERNAL_API_KEY=${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
+      - ML_MODEL_SHA256=${ML_MODEL_SHA256:-}
+    networks:
+      - fleet-internal
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
       interval: 10s
@@ -112,20 +173,34 @@ services:
       context: ../
       dockerfile: src/Services/FuelService/Fleet.FuelService.Api/Dockerfile
     container_name: fleet-fuel-service
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     ports:
-      - "5105:8080"
+      - "127.0.0.1:5105:8080"
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
-      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=fleet_fuel;Username=fleet;Password=fleet_dev_pwd
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=fleet_fuel;Username=${POSTGRES_USER:-fleet};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       - RabbitMQ__Host=rabbitmq
-      - RabbitMQ__Username=fleet
-      - RabbitMQ__Password=fleet_dev_pwd
+      - RabbitMQ__Username=${RABBITMQ_USER:-fleet}
+      - RabbitMQ__Password=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}
       - Mqtt__Host=mosquitto
       - Mqtt__Port=1883
+      - Mqtt__Username=${MQTT_USERNAME:-}
+      - Mqtt__Password=${MQTT_PASSWORD:-}
+      - Mqtt__UseTls=${MQTT_USE_TLS:-false}
       - Ml__SidecarUrl=http://fuel-ml-sidecar:8001
       - Ml__Enabled=true
       - Ml__WriteAlerts=false
-      - InternalApi__ApiKey=fleet-internal-dev-key
+      - InternalApi__ApiKey=${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
+      - Jwt__Authority=${JWT_AUTHORITY:-}
+      - Jwt__Issuer=${JWT_ISSUER:-https://auth.fleet.local}
+      - Jwt__Audience=${JWT_AUDIENCE:-fleet-api}
+      - Jwt__SigningKey=${JWT_SIGNING_KEY:-}
+      - Cors__AllowedOrigins__0=${CORS_ALLOWED_ORIGIN_0:-http://localhost:3000}
+    networks:
+      - fleet-internal
     depends_on:
       postgres:
         condition: service_healthy
@@ -135,4 +210,3 @@ services:
         condition: service_started
       fuel-ml-sidecar:
         condition: service_started
-  

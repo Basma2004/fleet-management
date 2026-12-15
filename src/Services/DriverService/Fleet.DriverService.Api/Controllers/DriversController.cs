@@ -1,9 +1,12 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Fleet.DriverService.Application.DTOs;
 using Fleet.DriverService.Application.Services;
 using Fleet.DriverService.Domain.Enums;
 using Fleet.DriverService.Domain.Models;
 using Fleet.Shared.Auth;
+using Fleet.Shared.Auth.Extensions;
 using Fleet.Shared.Domain;
 
 namespace Fleet.DriverService.Api.Controllers;
@@ -11,39 +14,31 @@ namespace Fleet.DriverService.Api.Controllers;
 [ApiController]
 [Route("api/v1/drivers")]
 [Produces("application/json")]
+[Authorize]
 public class DriversController : ControllerBase
 {
     private readonly IDriverAppService _driverService;
     private readonly ICurrentUser _currentUser;
+    private readonly IHostEnvironment _environment;
 
     public DriversController(
         IDriverAppService driverService,
-        ICurrentUser currentUser)
+        ICurrentUser currentUser,
+        IHostEnvironment environment)
     {
         _driverService = driverService;
         _currentUser = currentUser;
+        _environment = environment;
     }
 
-    // Resolves Tenant ID from JWT claims or fallback X-Tenant-ID header (for local testing)
-    private Guid TenantId
-    {
-        get
-        {
-            if (Guid.TryParse(_currentUser.TenantId, out var id))
-                return id;
-
-            if (Request.Headers.TryGetValue("X-Tenant-ID", out var headerVal) &&
-                Guid.TryParse(headerVal.FirstOrDefault(), out var headerId))
-                return headerId;
-
-            return Guid.Parse("11111111-1111-1111-1111-111111111111");
-        }
-    }
+    private Guid TenantId => HttpContext.ResolveRequiredTenantId(_currentUser, _environment);
 
     private string ActorId => _currentUser.UserId ?? "system";
 
     // DRV-01: Create Driver
     [HttpPost]
+    [Authorize(Policy = Policies.RequireFleetManager)]
+    [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(typeof(DriverResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
@@ -64,6 +59,7 @@ public class DriversController : ControllerBase
 
     // DRV-01: List Active Drivers (Paginated & Filtered)
     [HttpGet]
+    [Authorize(Policy = Policies.RequireFleetAccess)]
     [ProducesResponseType(typeof(PagedResult<DriverResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll(
         [FromQuery] DriverStatus? status,
@@ -81,6 +77,7 @@ public class DriversController : ControllerBase
 
     // DRV-03: Query Available Drivers
     [HttpGet("available")]
+    [Authorize(Policy = Policies.RequireFleetAccess)]
     [ProducesResponseType(typeof(IReadOnlyList<AvailableDriverResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetAvailable(
@@ -114,6 +111,7 @@ public class DriversController : ControllerBase
 
     // DRV-01: Get Driver by ID
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Policies.RequireFleetAccess)]
     [ProducesResponseType(typeof(DriverResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
@@ -127,6 +125,8 @@ public class DriversController : ControllerBase
 
     // DRV-01: Update Driver Details
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = Policies.RequireFleetManager)]
+    [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(typeof(DriverResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -145,6 +145,8 @@ public class DriversController : ControllerBase
 
     // DRV-01: Soft-Delete Driver (sets IsActive = false and Status = Unavailable)
     [HttpDelete("{id:guid}")]
+    [Authorize(Policy = Policies.RequireFleetManager)]
+    [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -159,6 +161,8 @@ public class DriversController : ControllerBase
 
     // DRV-02: Change Operational Driver Status
     [HttpPatch("{id:guid}/status")]
+    [Authorize(Policy = Policies.RequireDispatcher)]
+    [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(typeof(DriverResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

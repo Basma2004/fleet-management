@@ -25,7 +25,6 @@ public class VehiclePositionRepository : IVehiclePositionRepository
             VALUES (@VehicleId, @TenantId, @Lat, @Lon, @SpeedKph, @Heading, @Ignition, @LastUpdated,
                     ST_SetSRID(ST_MakePoint(@Lon, @Lat), 4326)::geography)
             ON CONFLICT (vehicle_id) DO UPDATE SET
-                tenant_id    = EXCLUDED.tenant_id,
                 lat          = EXCLUDED.lat,
                 lon          = EXCLUDED.lon,
                 speed_kph    = EXCLUDED.speed_kph,
@@ -33,7 +32,8 @@ public class VehiclePositionRepository : IVehiclePositionRepository
                 ignition     = EXCLUDED.ignition,
                 last_updated = EXCLUDED.last_updated,
                 location     = EXCLUDED.location
-            WHERE vehicle_positions.last_updated <= EXCLUDED.last_updated;
+            WHERE vehicle_positions.tenant_id = EXCLUDED.tenant_id
+              AND vehicle_positions.last_updated <= EXCLUDED.last_updated;
             """;
 
         await using var conn = await _dataSource.OpenConnectionAsync(ct);
@@ -55,6 +55,13 @@ public class VehiclePositionRepository : IVehiclePositionRepository
         return await _context.VehiclePositions
             .AsNoTracking()
             .FirstOrDefaultAsync(v => v.VehicleId == vehicleId, ct);
+    }
+
+    public async Task<VehiclePosition?> GetLatestForTenantAsync(Guid vehicleId, Guid tenantId, CancellationToken ct = default)
+    {
+        return await _context.VehiclePositions
+            .AsNoTracking()
+            .FirstOrDefaultAsync(v => v.VehicleId == vehicleId && v.TenantId == tenantId, ct);
     }
 
     public async Task<IReadOnlyList<NearbyVehicleResult>> GetNearbyAsync(

@@ -1,61 +1,82 @@
-using Fleet.DriverService.Api.Middleware;
 using Fleet.DriverService.Application.Services;
 using Fleet.DriverService.Application.Validators;
 using Fleet.DriverService.Infrastructure;
+using Fleet.DriverService.Infrastructure.Messaging;
 using Fleet.DriverService.Infrastructure.Persistence;
-using Fleet.Shared.Auth;
+using Fleet.Shared.Auth.Extensions;
 using Fleet.Shared.Messaging.Extensions;
 using Fleet.Shared.Observability.Extensions;
 using Fleet.Shared.Observability.Middleware;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
-using Fleet.DriverService.Infrastructure.Messaging;
+using Microsoft.OpenApi.Models;
+
 var builder = WebApplication.CreateBuilder(args);
+
+// 0. Kestrel hardening
+builder.WebHost.ConfigureFleetKestrel();
 
 // 1. Observability: Serilog & OpenTelemetry
 builder.Host.UseFleetObservability("driver-service");
 
-// 2. Controllers & Swagger Documentation
+// 2. Controllers & Swagger Documentation (Development only)
 builder.Services.AddControllers();
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(options =>
+if (builder.Environment.IsDevelopment())
 {
-    options.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
+    builder.Services.AddEndpointsApiExplorer();
+    builder.Services.AddSwaggerGen(options =>
     {
-        Title = "Fleet Driver Service API",
-        Version = "v1",
-        Description = "Driver Profile Management, License Validation, and Availability State Machine Service"
+        options.SwaggerDoc("v1", new OpenApiInfo
+        {
+            Title = "Fleet Driver Service API",
+            Version = "v1",
+            Description = "Driver Profile Management, License Validation, and Availability State Machine Service"
+        });
+        options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+        {
+            Name = "Authorization",
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            In = ParameterLocation.Header,
+            Description = "Paste a valid JWT (without the 'Bearer ' prefix)."
+        });
+        options.AddSecurityRequirement(new OpenApiSecurityRequirement
+        {
+            {
+                new OpenApiSecurityScheme
+                {
+                    Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+                },
+                Array.Empty<string>()
+            }
+        });
     });
-});
+}
 
-// 3. Exception Handling (RFC 7807)
-builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-builder.Services.AddProblemDetails();
+// 3. Shared Security (JWT Auth, RBAC + Tenant Enforcement, CORS, Rate Limiting, HSTS, Exception Handler)
+builder.Services.AddFleetSecurity(builder.Configuration, builder.Environment);
 
 // 4. Infrastructure & Database
 builder.Services.AddDriverInfrastructure(builder.Configuration);
 
-// 5. Messaging & Outbox Processor
 // 5. Messaging & Outbox Processor (plus Trip lifecycle consumers)
 builder.Services.AddFleetMessaging(builder.Configuration, x =>
 {
     x.AddConsumer<DriverAssignedToTripConsumer>();
     x.AddConsumer<TripCompletedConsumer>();
 });
+
 // 6. Application Layer Services & Validators
 builder.Services.AddScoped<IDriverAppService, DriverAppService>();
 builder.Services.AddValidatorsFromAssemblyContaining<CreateDriverRequestValidator>();
 
-// 7. Multi-Tenant / User Context
-builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<ICurrentUser, CurrentUser>();
-
-// 8. Health Checks (Postgres & RabbitMQ)
+// 7. Health Checks (Postgres & RabbitMQ)
 builder.Services.AddFleetHealthChecks(builder.Configuration);
 
 var app = builder.Build();
 
-// Automatically apply pending EF Core migrations on startup in Development
+// Automatically apply pending EF Core migrations on startup in Development ONLY
 if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
@@ -63,7 +84,13 @@ if (app.Environment.IsDevelopment())
     await dbContext.Database.MigrateAsync();
 }
 
-// HTTP Pipeline Configuration
+// Hardened HTTP Pipeline
+app.UseFleetSecurityHeaders();
+app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseFleetHstsAndHttps();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -73,17 +100,11 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-// Exception Handling & Correlation ID Tracking
-app.UseExceptionHandler();
-app.UseMiddleware<CorrelationIdMiddleware>();
-
 app.UseRouting();
+app.UseFleetAuth();
 
-// Map Health & Readiness Probes (/health, /ready)
 app.MapFleetHealthChecks();
-
-// Map Controllers
-app.MapControllers();
+app.MapControllers().RequireAuthorization();
 
 app.Run();
 
