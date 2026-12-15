@@ -11,7 +11,7 @@ namespace Fleet.AuthService.Api.Controllers;
 [ApiController]
 [Route("api/v1/users")]
 [Produces("application/json")]
-[Authorize(Policy = Policies.RequireCompanyAdmin)]
+[Authorize(Policy = Policies.ManageUsersAndRoles)]
 public sealed class UsersController : ControllerBase
 {
     private readonly UserManagementAppService _userService;

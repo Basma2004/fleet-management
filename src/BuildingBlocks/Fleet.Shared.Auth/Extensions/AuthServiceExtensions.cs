@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using System.Threading.RateLimiting;
@@ -148,7 +149,8 @@ public static class AuthServiceExtensions
                 if (hasAuthority)
                 {
                     options.Authority = authority;
-                    options.RequireHttpsMetadata = !environment.IsDevelopment();
+                    options.RequireHttpsMetadata = !environment.IsDevelopment()
+                        && !configuration.GetValue<bool>("Jwt:AllowHttpMetadata");
                     tvp.ValidAlgorithms = AsymmetricAlgorithms;
                 }
                 else
@@ -185,34 +187,90 @@ public static class AuthServiceExtensions
                 .RequireAuthenticatedUser()
                 .AddRequirements(new TenantRequirement())
                 .Build())
+            // Permission-based policies (enforcing authenticated JWT + valid tenant + role claim)
+            .AddPolicy(Policies.ViewLiveMap, p => p
+                .RequireAuthenticatedUser()
+                .AddRequirements(new TenantRequirement())
+                .RequireAssertion(ctx => HasAnyRole(
+                    ctx.User,
+                    Roles.SystemAdmin,
+                    Roles.CompanyAdmin,
+                    Roles.FleetManager,
+                    Roles.MaintenanceManager)))
+            .AddPolicy(Policies.ReviewAlerts, p => p
+                .RequireAuthenticatedUser()
+                .AddRequirements(new TenantRequirement())
+                .RequireAssertion(ctx => HasAnyRole(
+                    ctx.User,
+                    Roles.SystemAdmin,
+                    Roles.CompanyAdmin,
+                    Roles.FleetManager,
+                    Roles.MaintenanceManager)))
+            .AddPolicy(Policies.ManageVehiclesAndDrivers, p => p
+                .RequireAuthenticatedUser()
+                .AddRequirements(new TenantRequirement())
+                .RequireAssertion(ctx => HasAnyRole(
+                    ctx.User,
+                    Roles.SystemAdmin,
+                    Roles.CompanyAdmin,
+                    Roles.FleetManager)))
+            .AddPolicy(Policies.LogMaintenance, p => p
+                .RequireAuthenticatedUser()
+                .AddRequirements(new TenantRequirement())
+                .RequireAssertion(ctx => HasAnyRole(
+                    ctx.User,
+                    Roles.SystemAdmin,
+                    Roles.CompanyAdmin,
+                    Roles.MaintenanceManager)))
+            .AddPolicy(Policies.ManageUsersAndRoles, p => p
+                .RequireAuthenticatedUser()
+                .AddRequirements(new TenantRequirement())
+                .RequireAssertion(ctx => HasAnyRole(
+                    ctx.User,
+                    Roles.SystemAdmin,
+                    Roles.CompanyAdmin)))
+            .AddPolicy(Policies.ViewAuditLogs, p => p
+                .RequireAuthenticatedUser()
+                .AddRequirements(new TenantRequirement())
+                .RequireAssertion(ctx => HasAnyRole(
+                    ctx.User,
+                    Roles.SystemAdmin)))
+            .AddPolicy(Policies.ManageCompanies, p => p
+                .RequireAuthenticatedUser()
+                .AddRequirements(new TenantRequirement())
+                .RequireAssertion(ctx => HasAnyRole(
+                    ctx.User,
+                    Roles.SystemAdmin)))
+            // Legacy role-based policies (backwards compatibility)
             .AddPolicy(Policies.RequireSystemAdmin, p => p
                 .RequireAuthenticatedUser()
                 .AddRequirements(new TenantRequirement())
-                .RequireRole(Roles.SystemAdmin))
+                .RequireAssertion(ctx => HasAnyRole(ctx.User, Roles.SystemAdmin)))
             .AddPolicy(Policies.RequireCompanyAdmin, p => p
                 .RequireAuthenticatedUser()
                 .AddRequirements(new TenantRequirement())
-                .RequireRole(Roles.CompanyAdmin, Roles.SystemAdmin))
+                .RequireAssertion(ctx => HasAnyRole(ctx.User, Roles.CompanyAdmin, Roles.SystemAdmin)))
             .AddPolicy(Policies.RequireFleetManager, p => p
                 .RequireAuthenticatedUser()
                 .AddRequirements(new TenantRequirement())
-                .RequireRole(Roles.FleetManager, Roles.CompanyAdmin, Roles.SystemAdmin))
+                .RequireAssertion(ctx => HasAnyRole(ctx.User, Roles.FleetManager, Roles.CompanyAdmin, Roles.SystemAdmin)))
             .AddPolicy(Policies.RequireDispatcher, p => p
                 .RequireAuthenticatedUser()
                 .AddRequirements(new TenantRequirement())
-                .RequireRole(Roles.Dispatcher, Roles.FleetManager, Roles.CompanyAdmin, Roles.SystemAdmin))
+                .RequireAssertion(ctx => HasAnyRole(ctx.User, Roles.Dispatcher, Roles.FleetManager, Roles.CompanyAdmin, Roles.SystemAdmin)))
             .AddPolicy(Policies.RequireMaintenancePlanner, p => p
                 .RequireAuthenticatedUser()
                 .AddRequirements(new TenantRequirement())
-                .RequireRole(Roles.MaintenancePlanner, Roles.MaintenanceManager, Roles.FleetManager, Roles.CompanyAdmin, Roles.SystemAdmin))
+                .RequireAssertion(ctx => HasAnyRole(ctx.User, Roles.MaintenancePlanner, Roles.MaintenanceManager, Roles.CompanyAdmin, Roles.SystemAdmin)))
             .AddPolicy(Policies.RequireComplianceOfficer, p => p
                 .RequireAuthenticatedUser()
                 .AddRequirements(new TenantRequirement())
-                .RequireRole(Roles.ComplianceOfficer, Roles.FleetManager, Roles.CompanyAdmin, Roles.SystemAdmin))
+                .RequireAssertion(ctx => HasAnyRole(ctx.User, Roles.ComplianceOfficer, Roles.MaintenanceManager, Roles.FleetManager, Roles.CompanyAdmin, Roles.SystemAdmin)))
             .AddPolicy(Policies.RequireFleetAccess, p => p
                 .RequireAuthenticatedUser()
                 .AddRequirements(new TenantRequirement())
-                .RequireRole(
+                .RequireAssertion(ctx => HasAnyRole(
+                    ctx.User,
                     Roles.Driver,
                     Roles.Dispatcher,
                     Roles.MaintenancePlanner,
@@ -220,7 +278,7 @@ public static class AuthServiceExtensions
                     Roles.ComplianceOfficer,
                     Roles.FleetManager,
                     Roles.CompanyAdmin,
-                    Roles.SystemAdmin));
+                    Roles.SystemAdmin)));
 
         return services;
     }
@@ -333,6 +391,18 @@ public static class AuthServiceExtensions
         });
 
         return services;
+    }
+
+    public static bool HasAnyRole(ClaimsPrincipal user, params string[] allowedRoles)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        ArgumentNullException.ThrowIfNull(allowedRoles);
+
+        return user.Claims.Any(claim =>
+            (string.Equals(claim.Type, ClaimTypes.Role, StringComparison.Ordinal) ||
+             string.Equals(claim.Type, "role", StringComparison.Ordinal) ||
+             string.Equals(claim.Type, "roles", StringComparison.Ordinal)) &&
+            allowedRoles.Contains(claim.Value, StringComparer.OrdinalIgnoreCase));
     }
 
     private static bool IsProbe(PathString path) =>

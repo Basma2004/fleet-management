@@ -33,7 +33,7 @@ public class FuelAlertsController : ControllerBase
     private string ReviewerId => _currentUser.UserId ?? "system";
 
     [HttpGet]
-    [Authorize(Policy = Policies.RequireFleetAccess)]
+    [Authorize(Policy = Policies.ViewLiveMap)]
     public async Task<IActionResult> GetByTenant(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
@@ -47,7 +47,7 @@ public class FuelAlertsController : ControllerBase
     }
 
     [HttpGet("vehicle/{vehicleId:guid}")]
-    [Authorize(Policy = Policies.RequireFleetAccess)]
+    [Authorize(Policy = Policies.ViewLiveMap)]
     public async Task<IActionResult> GetByVehicle(
         Guid vehicleId,
         [FromQuery] int page = 1,
@@ -62,7 +62,7 @@ public class FuelAlertsController : ControllerBase
     }
 
     [HttpPatch("{alertId:int}/status")]
-    [Authorize(Policy = Policies.RequireComplianceOfficer)]
+    [Authorize(Policy = Policies.ReviewAlerts)]
     [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     public async Task<IActionResult> UpdateStatus(
         int alertId,
@@ -92,7 +92,7 @@ public class FuelAlertsController : ControllerBase
     }
 
     [HttpPatch("{alertId:int}/note")]
-    [Authorize(Policy = Policies.RequireComplianceOfficer)]
+    [Authorize(Policy = Policies.ReviewAlerts)]
     [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     public async Task<IActionResult> UpdateNote(
         int alertId,

@@ -12,11 +12,11 @@ import { cn, timeAgo } from '../lib/cn'
 const roles: Role[] = ['System Admin', 'Company Admin', 'Fleet Manager', 'Maintenance Manager']
 const perms: [string, boolean[]][] = [
   ['View live map & readings',     [true, true, true, true]],
-  ['Review AI alerts',             [true, true, true, false]],
+  ['Review AI alerts',             [true, true, true, true]],
   ['Manage vehicles & drivers',    [true, true, true, false]],
-  ['Log maintenance',              [true, true, true, true]],
+  ['Log maintenance',              [true, true, false, true]],
   ['Manage users & roles',         [true, true, false, false]],
-  ['View security & audit logs',   [true, true, false, false]],
+  ['View security & audit logs',   [true, false, false, false]],
   ['Manage companies (tenants)',   [true, false, false, false]],
 ]
 

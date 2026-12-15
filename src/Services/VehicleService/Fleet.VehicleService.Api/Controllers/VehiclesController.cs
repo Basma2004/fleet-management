@@ -40,7 +40,7 @@ public class VehiclesController : ControllerBase
 
     // VEH-01: Create Vehicle
     [HttpPost]
-    [Authorize(Policy = Policies.RequireFleetManager)]
+    [Authorize(Policy = Policies.ManageVehiclesAndDrivers)]
     [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(typeof(VehicleResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -59,7 +59,7 @@ public class VehiclesController : ControllerBase
 
     // VEH-01: List Vehicles (Paginated & Filtered)
     [HttpGet]
-    [Authorize(Policy = Policies.RequireFleetAccess)]
+    [Authorize(Policy = Policies.ViewLiveMap)]
     [ProducesResponseType(typeof(PagedResult<VehicleResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll(
         [FromQuery] VehicleStatus? status,
@@ -78,7 +78,7 @@ public class VehiclesController : ControllerBase
 
     // VEH-01: Get Vehicle by ID
     [HttpGet("{id:guid}")]
-    [Authorize(Policy = Policies.RequireFleetAccess)]
+    [Authorize(Policy = Policies.ViewLiveMap)]
     [ProducesResponseType(typeof(VehicleResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
@@ -92,7 +92,7 @@ public class VehiclesController : ControllerBase
 
     // VEH-01: Update Vehicle Details
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = Policies.RequireFleetManager)]
+    [Authorize(Policy = Policies.ManageVehiclesAndDrivers)]
     [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(typeof(VehicleResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -112,7 +112,7 @@ public class VehiclesController : ControllerBase
 
     // VEH-01: Soft-Delete (Retire Vehicle)
     [HttpDelete("{id:guid}")]
-    [Authorize(Policy = Policies.RequireFleetManager)]
+    [Authorize(Policy = Policies.ManageVehiclesAndDrivers)]
     [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -128,7 +128,7 @@ public class VehiclesController : ControllerBase
 
     // VEH-02: Bind IoT Device
     [HttpPost("{id:guid}/device")]
-    [Authorize(Policy = Policies.RequireFleetManager)]
+    [Authorize(Policy = Policies.ManageVehiclesAndDrivers)]
     [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(typeof(VehicleResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -148,7 +148,7 @@ public class VehiclesController : ControllerBase
 
     // VEH-02: Unbind IoT Device
     [HttpDelete("{id:guid}/device")]
-    [Authorize(Policy = Policies.RequireFleetManager)]
+    [Authorize(Policy = Policies.ManageVehiclesAndDrivers)]
     [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -164,7 +164,7 @@ public class VehiclesController : ControllerBase
 
     // VEH-03: Update Odometer
     [HttpPatch("{id:guid}/odometer")]
-    [Authorize(Policy = Policies.RequireMaintenancePlanner)]
+    [Authorize(Policy = Policies.LogMaintenance)]
     [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -183,7 +183,7 @@ public class VehiclesController : ControllerBase
 
     // VEH-04: Add Maintenance Record (Append-Only)
     [HttpPost("{id:guid}/maintenance")]
-    [Authorize(Policy = Policies.RequireMaintenancePlanner)]
+    [Authorize(Policy = Policies.LogMaintenance)]
     [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(typeof(MaintenanceRecordResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -202,7 +202,7 @@ public class VehiclesController : ControllerBase
 
     // VEH-04: Get Maintenance History (Paginated)
     [HttpGet("{id:guid}/maintenance")]
-    [Authorize(Policy = Policies.RequireFleetAccess)]
+    [Authorize(Policy = Policies.ViewLiveMap)]
     [ProducesResponseType(typeof(PagedResult<MaintenanceRecordResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetMaintenanceHistory(
@@ -221,7 +221,7 @@ public class VehiclesController : ControllerBase
 
     // VEH-05: Get Vehicle Summary
     [HttpGet("{id:guid}/summary")]
-    [Authorize(Policy = Policies.RequireFleetAccess)]
+    [Authorize(Policy = Policies.ViewLiveMap)]
     [ProducesResponseType(typeof(VehicleSummaryResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetSummary(Guid id, CancellationToken ct)

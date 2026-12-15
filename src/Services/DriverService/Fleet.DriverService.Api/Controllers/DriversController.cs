@@ -37,7 +37,7 @@ public class DriversController : ControllerBase
 
     // DRV-01: Create Driver
     [HttpPost]
-    [Authorize(Policy = Policies.RequireFleetManager)]
+    [Authorize(Policy = Policies.ManageVehiclesAndDrivers)]
     [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(typeof(DriverResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -59,7 +59,7 @@ public class DriversController : ControllerBase
 
     // DRV-01: List Active Drivers (Paginated & Filtered)
     [HttpGet]
-    [Authorize(Policy = Policies.RequireFleetAccess)]
+    [Authorize(Policy = Policies.ViewLiveMap)]
     [ProducesResponseType(typeof(PagedResult<DriverResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll(
         [FromQuery] DriverStatus? status,
@@ -77,7 +77,7 @@ public class DriversController : ControllerBase
 
     // DRV-03: Query Available Drivers
     [HttpGet("available")]
-    [Authorize(Policy = Policies.RequireFleetAccess)]
+    [Authorize(Policy = Policies.ViewLiveMap)]
     [ProducesResponseType(typeof(IReadOnlyList<AvailableDriverResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetAvailable(
@@ -111,7 +111,7 @@ public class DriversController : ControllerBase
 
     // DRV-01: Get Driver by ID
     [HttpGet("{id:guid}")]
-    [Authorize(Policy = Policies.RequireFleetAccess)]
+    [Authorize(Policy = Policies.ViewLiveMap)]
     [ProducesResponseType(typeof(DriverResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
@@ -125,7 +125,7 @@ public class DriversController : ControllerBase
 
     // DRV-01: Update Driver Details
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = Policies.RequireFleetManager)]
+    [Authorize(Policy = Policies.ManageVehiclesAndDrivers)]
     [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(typeof(DriverResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -145,7 +145,7 @@ public class DriversController : ControllerBase
 
     // DRV-01: Soft-Delete Driver (sets IsActive = false and Status = Unavailable)
     [HttpDelete("{id:guid}")]
-    [Authorize(Policy = Policies.RequireFleetManager)]
+    [Authorize(Policy = Policies.ManageVehiclesAndDrivers)]
     [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -161,7 +161,7 @@ public class DriversController : ControllerBase
 
     // DRV-02: Change Operational Driver Status
     [HttpPatch("{id:guid}/status")]
-    [Authorize(Policy = Policies.RequireDispatcher)]
+    [Authorize(Policy = Policies.ManageVehiclesAndDrivers)]
     [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(typeof(DriverResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]

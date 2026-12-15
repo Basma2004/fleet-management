@@ -37,7 +37,7 @@ public class TripsController : ControllerBase
 
     // TRP-01: Create scheduled trip
     [HttpPost]
-    [Authorize(Policy = Policies.RequireDispatcher)]
+    [Authorize(Policy = Policies.ManageVehiclesAndDrivers)]
     [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(typeof(TripResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -57,7 +57,7 @@ public class TripsController : ControllerBase
 
     // List trips (paginated & filtered by status, tripType, driverId, vehicleId, date range)
     [HttpGet]
-    [Authorize(Policy = Policies.RequireFleetAccess)]
+    [Authorize(Policy = Policies.ViewLiveMap)]
     [ProducesResponseType(typeof(PagedResult<TripResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll(
         [FromQuery] TripStatus? status,
@@ -79,7 +79,7 @@ public class TripsController : ControllerBase
 
     // TRP-07: Check schedule conflicts for a driver
     [HttpGet("conflicts")]
-    [Authorize(Policy = Policies.RequireFleetAccess)]
+    [Authorize(Policy = Policies.ViewLiveMap)]
     [ProducesResponseType(typeof(IReadOnlyList<TripConflictResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetConflicts(
@@ -108,7 +108,7 @@ public class TripsController : ControllerBase
 
     // Get trip by ID
     [HttpGet("{id:guid}")]
-    [Authorize(Policy = Policies.RequireFleetAccess)]
+    [Authorize(Policy = Policies.ViewLiveMap)]
     [ProducesResponseType(typeof(TripResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
@@ -122,7 +122,7 @@ public class TripsController : ControllerBase
 
     // TRP-02: Assign driver
     [HttpPost("{id:guid}/assign-driver")]
-    [Authorize(Policy = Policies.RequireDispatcher)]
+    [Authorize(Policy = Policies.ManageVehiclesAndDrivers)]
     [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(typeof(TripResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -142,7 +142,7 @@ public class TripsController : ControllerBase
 
     // TRP-03: Assign vehicle
     [HttpPost("{id:guid}/assign-vehicle")]
-    [Authorize(Policy = Policies.RequireDispatcher)]
+    [Authorize(Policy = Policies.ManageVehiclesAndDrivers)]
     [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(typeof(TripResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -162,7 +162,7 @@ public class TripsController : ControllerBase
 
     // TRP-04: Start trip manually
     [HttpPost("{id:guid}/start")]
-    [Authorize(Policy = Policies.RequireDispatcher)]
+    [Authorize(Policy = Policies.ManageVehiclesAndDrivers)]
     [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(typeof(TripResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -178,7 +178,7 @@ public class TripsController : ControllerBase
 
     // TRP-04: Complete trip manually
     [HttpPost("{id:guid}/complete")]
-    [Authorize(Policy = Policies.RequireDispatcher)]
+    [Authorize(Policy = Policies.ManageVehiclesAndDrivers)]
     [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(typeof(TripResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -197,7 +197,7 @@ public class TripsController : ControllerBase
 
     // TRP-04: Cancel trip
     [HttpPost("{id:guid}/cancel")]
-    [Authorize(Policy = Policies.RequireDispatcher)]
+    [Authorize(Policy = Policies.ManageVehiclesAndDrivers)]
     [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(typeof(TripResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -216,7 +216,7 @@ public class TripsController : ControllerBase
 
     // TRP-05: Suggest ranked drivers by proximity & 24h workload
     [HttpGet("{id:guid}/suggest-drivers")]
-    [Authorize(Policy = Policies.RequireDispatcher)]
+    [Authorize(Policy = Policies.ManageVehiclesAndDrivers)]
     [ProducesResponseType(typeof(IReadOnlyList<DriverSuggestionResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SuggestDrivers(Guid id, CancellationToken ct)

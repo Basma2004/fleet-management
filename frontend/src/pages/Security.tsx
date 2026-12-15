@@ -57,7 +57,7 @@ export default function Security() {
       setNotice(null)
     } catch (e) {
       if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
-        setNotice('Admin role (System Admin or Company Admin) is required to view security and audit logs.')
+        setNotice('System Admin role is required to view security and audit logs.')
       } else {
         setNotice(null)
       }

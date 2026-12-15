@@ -32,7 +32,7 @@ public class VehicleLocationController : ControllerBase
 
     // GPS-03: Latest known position (strictly tenant-scoped)
     [HttpGet("{id:guid}/location")]
-    [Authorize(Policy = Policies.RequireFleetAccess)]
+    [Authorize(Policy = Policies.ViewLiveMap)]
     [ProducesResponseType(typeof(VehicleLocationResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetLocation(Guid id, CancellationToken ct)
@@ -46,7 +46,7 @@ public class VehicleLocationController : ControllerBase
 
     // GPS-04: Historical trace (paginated, max 7-day window, strictly tenant-scoped)
     [HttpGet("{id:guid}/track")]
-    [Authorize(Policy = Policies.RequireFleetAccess)]
+    [Authorize(Policy = Policies.ViewLiveMap)]
     [ProducesResponseType(typeof(PagedResult<TrackPointResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetTrack(
@@ -70,7 +70,7 @@ public class VehicleLocationController : ControllerBase
 
     // GPS-06: Vehicles within radius (PostGIS ST_DWithin)
     [HttpGet("nearby")]
-    [Authorize(Policy = Policies.RequireFleetAccess)]
+    [Authorize(Policy = Policies.ViewLiveMap)]
     [ProducesResponseType(typeof(IReadOnlyList<NearbyVehicleResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetNearby(

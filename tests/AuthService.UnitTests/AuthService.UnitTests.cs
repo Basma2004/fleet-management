@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using Fleet.AuthService.Application.DTOs;
 using Fleet.AuthService.Application.Security;
@@ -5,6 +6,7 @@ using Fleet.AuthService.Application.Services;
 using Fleet.AuthService.Domain.Entities;
 using Fleet.AuthService.Domain.Repositories;
 using Fleet.Shared.Auth;
+using Fleet.Shared.Auth.Extensions;
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -169,6 +171,24 @@ public sealed class AuthSecurityTests
         var csv = Encoding.UTF8.GetString(content);
         csv.Should().Contain("\"'=CMD");
         harness.Events.Items.Should().Contain(e => e.Kind == SecurityEventKinds.BulkExport);
+    }
+
+    [Theory]
+    [InlineData(ClaimTypes.Role, "MaintenanceManager", true)]
+    [InlineData("role", "maintenancemanager", true)]
+    [InlineData("roles", "FleetManager", true)]
+    [InlineData("role", "Driver", false)]
+    public void HasAnyRole_MatchesStandardRoleClaimTypes_CaseInsensitively(string claimType, string claimValue, bool expected)
+    {
+        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim(claimType, claimValue)], "Bearer"));
+        var matched = AuthServiceExtensions.HasAnyRole(
+            principal,
+            Roles.SystemAdmin,
+            Roles.CompanyAdmin,
+            Roles.FleetManager,
+            Roles.MaintenanceManager);
+
+        matched.Should().Be(expected);
     }
 
     private static TestHarness CreateHarness()

@@ -10,7 +10,7 @@ namespace Fleet.FuelService.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/obd")]
-[Authorize(Policy = Policies.RequireDispatcher)]
+[Authorize(Policy = Policies.ManageVehiclesAndDrivers)]
 public class ObdReadingsController : ControllerBase
 {
     private readonly ObdIngestionService _ingestion;

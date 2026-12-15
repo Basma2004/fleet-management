@@ -20,6 +20,16 @@ public static class Roles
 /// </summary>
 public static class Policies
 {
+    // Permission-based policies (source of truth for RBAC matrix)
+    public const string ViewLiveMap = "ViewLiveMap";
+    public const string ReviewAlerts = "ReviewAlerts";
+    public const string ManageVehiclesAndDrivers = "ManageVehiclesAndDrivers";
+    public const string LogMaintenance = "LogMaintenance";
+    public const string ManageUsersAndRoles = "ManageUsersAndRoles";
+    public const string ViewAuditLogs = "ViewAuditLogs";
+    public const string ManageCompanies = "ManageCompanies";
+
+    // Legacy role-based policy names kept for backwards compatibility
     public const string RequireSystemAdmin = "RequireSystemAdmin";
     public const string RequireCompanyAdmin = "RequireCompanyAdmin";
     public const string RequireFleetManager = "RequireFleetManager";

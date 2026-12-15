@@ -34,7 +34,7 @@ public class GeofencesController : ControllerBase
 
     // GPS-05: Create geofence
     [HttpPost]
-    [Authorize(Policy = Policies.RequireFleetManager)]
+    [Authorize(Policy = Policies.ManageVehiclesAndDrivers)]
     [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(typeof(GeofenceResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -54,7 +54,7 @@ public class GeofencesController : ControllerBase
 
     // GPS-05: List active geofences
     [HttpGet]
-    [Authorize(Policy = Policies.RequireFleetAccess)]
+    [Authorize(Policy = Policies.ViewLiveMap)]
     [ProducesResponseType(typeof(IReadOnlyList<GeofenceResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll(CancellationToken ct)
     {
@@ -64,7 +64,7 @@ public class GeofencesController : ControllerBase
 
     // GPS-05: Get geofence by ID
     [HttpGet("{id:guid}")]
-    [Authorize(Policy = Policies.RequireFleetAccess)]
+    [Authorize(Policy = Policies.ViewLiveMap)]
     [ProducesResponseType(typeof(GeofenceResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
@@ -78,7 +78,7 @@ public class GeofencesController : ControllerBase
 
     // GPS-05: Deactivate geofence
     [HttpDelete("{id:guid}")]
-    [Authorize(Policy = Policies.RequireFleetManager)]
+    [Authorize(Policy = Policies.ManageVehiclesAndDrivers)]
     [EnableRateLimiting(AuthServiceExtensions.WriteRateLimitPolicy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
