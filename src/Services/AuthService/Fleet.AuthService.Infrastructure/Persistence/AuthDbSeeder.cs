@@ -39,10 +39,16 @@ public static class AuthDbSeeder
 
         var users = new[]
         {
-            UserAccount.Create(DevTenantId, "Ganna Mahdy", "ganna@meeltech.io", hash, Roles.SystemAdmin),
-            UserAccount.Create(DevTenantId, "Yara Ahmed", "yara@meeltech.io", hash, Roles.CompanyAdmin),
-            UserAccount.Create(DevTenantId, "Basma Khaled", "basma@meeltech.io", hash, Roles.FleetManager),
-            UserAccount.Create(DevTenantId, "Omar Tarek", "maintenance@meeltech.io", hash, Roles.MaintenanceManager),
+            UserAccount.Create(DevTenantId, "Ganna", "ganna@meeltech.io", hash, Roles.MaintenanceManager),
+            UserAccount.Create(DevTenantId, "Basma", "basma@meeltech.io", hash, Roles.MaintenanceManager),
+            UserAccount.Create(DevTenantId, "Yara", "yara@meeltech.io", hash, Roles.MaintenanceManager),
+            UserAccount.Create(DevTenantId, "Carole", "carole@meeltech.io", hash, Roles.MaintenanceManager),
+            UserAccount.Create(DevTenantId, "Raghad", "raghad@meeltech.io", hash, Roles.MaintenanceManager),
+            UserAccount.Create(DevTenantId, "Jana", "jana@meeltech.io", hash, Roles.MaintenanceManager),
+            UserAccount.Create(DevTenantId, "Fatima", "fatima@meeltech.io", hash, Roles.MaintenanceManager),
+            UserAccount.Create(DevTenantId, "System Admin", "admin@meeltech.io", hash, Roles.SystemAdmin),
+            UserAccount.Create(DevTenantId, "Company Admin", "companyadmin@meeltech.io", hash, Roles.CompanyAdmin),
+            UserAccount.Create(DevTenantId, "Fleet Manager", "fleet@meeltech.io", hash, Roles.FleetManager),
             UserAccount.Create(DevTenantId, "Fleet Seeder", "seeder@meeltech.io", hash, Roles.SystemAdmin)
         };
 
