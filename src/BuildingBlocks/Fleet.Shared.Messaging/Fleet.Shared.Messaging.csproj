@@ -6,7 +6,7 @@
 
 	<ItemGroup>
 		<!-- MassTransit.RabbitMQ automatically pulls in the matching versions of Hosting, DI, and Logging -->
-		<PackageReference Include="MassTransit.RabbitMQ" Version="8.3.6" />
+		<PackageReference Include="MassTransit.RabbitMQ" Version="9.3.1" />
 	</ItemGroup>
 
 </Project>
